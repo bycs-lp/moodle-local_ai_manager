@@ -141,6 +141,7 @@ $string['exception_modelnotfound'] = 'Model with ID {$a} not found.';
 $string['exception_notemplateconfiguration'] = 'There is no template configuration.';
 $string['exception_notenantmanagerrights'] = 'You do not have the rights to manage the AI tools';
 $string['exception_novalidconnector'] = 'No valid AI tool type specified';
+$string['exception_purposeconnectorinvalid'] = 'The connector for the purpose {$a} is invalid';
 $string['exception_retrievingaccesstoken'] = 'An error occured while trying to retrieve the access token';
 $string['exception_retrievingcachestatus'] = 'An error occured while trying to retrieve the cache status';
 $string['exception_templatetenantpage'] = 'This page is not available for the template tenant.';
