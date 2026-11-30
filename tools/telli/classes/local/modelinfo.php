@@ -62,7 +62,7 @@ class modelinfo {
             return [];
         }
         $cache = \cache::make('aitool_telli', 'modelinfo');
-        $cachekey = hash('sha256', $baseurl . $apikey);
+        $cachekey = hash('sha256', json_encode([$baseurl, $apikey], JSON_THROW_ON_ERROR));
         $entry = $cache->get($cachekey);
         if ($entry && $this->clock->time() < $entry['expires']) {
             return $entry['models'];

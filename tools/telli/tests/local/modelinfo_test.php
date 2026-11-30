@@ -266,6 +266,26 @@ final class modelinfo_test extends \advanced_testcase {
     }
 
     /**
+     * Test that concatenated base URL and API key values cannot collide in the cache key.
+     */
+    public function test_get_models_cachekey_does_not_collide(): void {
+        $this->resetAfterTest();
+        $this->mock_clock_with_frozen(self::STARTTIME);
+        $apihandler = $this->createMock(apihandler::class);
+        $apihandler->expects($this->exactly(2))->method('get_models_info')->willReturn(self::get_models_response());
+        \core\di::set(apihandler::class, $apihandler);
+        $modelinfo = \core\di::get(modelinfo::class);
+
+        $modelinfo->get_models('barbaz', 'https://foo');
+        $modelinfo->get_models('baz', 'https://foobar');
+
+        $this->assertSame(
+            [self::TTSMODEL, self::TEXTMODEL, self::IMAGEMODEL],
+            array_keys($modelinfo->get_models('barbaz', 'https://foo'))
+        );
+    }
+
+    /**
      * Test that deleted models, models without a valid name and entries which are no objects are not stored.
      */
     public function test_get_models_skips_deleted_and_unnamed_models(): void {
@@ -331,7 +351,7 @@ final class modelinfo_test extends \advanced_testcase {
         $models = $modelinfo->get_models($apikey, $baseurl);
 
         $this->assertSame([], $models);
-        $cachekey = hash('sha256', rtrim($baseurl, '/') . $apikey);
+        $cachekey = hash('sha256', json_encode([rtrim($baseurl, '/'), $apikey], JSON_THROW_ON_ERROR));
         $this->assertFalse(\cache::make('aitool_telli', 'modelinfo')->get($cachekey));
     }
 
