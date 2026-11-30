@@ -443,6 +443,27 @@ function xmldb_local_ai_manager_upgrade($oldversion) {
         // Import the embedding models, which need the embedding field.
         \local_ai_manager\local\utils::import_models_from_json();
 
+        // The import skips existing models: BAAI/bge-m3 has been imported before with wrong flags (text generation,
+        // deprecated, temperature), and when upgrading from versions before 2026113001 the previous step has already
+        // imported all embedding models without the embedding field.
+        $models = json_decode(file_get_contents($CFG->dirroot . '/local/ai_manager/db/models.json'), true,
+            flags: JSON_THROW_ON_ERROR);
+        foreach ($models as $model) {
+            if (empty($model['embedding'])) {
+                continue;
+            }
+            $DB->execute(
+                "UPDATE {local_ai_manager_model}
+                    SET embedding = 1, textgeneration = :textgeneration, deprecated = :deprecated, temperature = NULL
+                  WHERE name = :name",
+                [
+                    'textgeneration' => (int) ($model['textgeneration'] ?? 1),
+                    'deprecated' => (int) ($model['deprecated'] ?? 0),
+                    'name' => $model['name'],
+                ],
+            );
+        }
+
         // Create the table storing the vector store instances.
         $table = new xmldb_table('local_ai_manager_vecstore');
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
