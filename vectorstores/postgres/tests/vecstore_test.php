@@ -277,4 +277,38 @@ final class vecstore_test extends \advanced_testcase {
             pg_close($connection);
         }
     }
+
+    /**
+     * With a schema in the endpoint the collections are created and searched in this schema, the vector type of the
+     * extension in another schema is still found.
+     */
+    public function test_schema_of_endpoint_is_used(): void {
+        $schema = $this->collection . '_schema';
+        $connection = pg_connect($this->dsn, PGSQL_CONNECT_FORCE_NEW);
+        pg_query($connection, 'CREATE SCHEMA ' . pg_escape_identifier($connection, $schema));
+        try {
+            $instance = $this->driver->get_instance();
+            $instance->set_endpoint($instance->get_endpoint() . '?schema=' . rawurlencode($schema));
+            $instance->set_collection($this->collection . '_inschema');
+            $instance->store();
+            $driver = new vecstore($instance);
+
+            $this->assertSame(200, $driver->insert_embeddings(self::MODEL, [
+                new vector_record(json_encode([1.0, 0.0, 0.0, 0.0]), 'x', 101),
+                new vector_record(json_encode([0.0, 1.0, 0.0, 0.0]), 'y', 102),
+            ])->get_code());
+            $table = $driver->get_collections()[self::MODEL];
+            $schemas = pg_fetch_all_columns(pg_query_params($connection,
+                'SELECT schemaname FROM pg_tables WHERE tablename = $1', [$table]));
+            $this->assertSame([$schema], $schemas);
+
+            $matches = $driver->query(self::MODEL, [0.0, 1.0, 0.0, 0.0], 1)->get_queryresponse()->get_matches();
+            $this->assertSame('y', $matches[0]->get_content());
+            $this->assertSame(200, $driver->delete_embeddings(self::MODEL, 101)->get_code());
+            unset($driver);
+        } finally {
+            pg_query($connection, 'DROP SCHEMA ' . pg_escape_identifier($connection, $schema) . ' CASCADE');
+            pg_close($connection);
+        }
+    }
 }

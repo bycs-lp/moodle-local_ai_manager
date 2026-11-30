@@ -262,6 +262,29 @@ final class base_vecstore_instance_test extends \advanced_testcase {
     }
 
     /**
+     * Tests that the schema of the Postgres endpoint is optional and not part of the connection string.
+     *
+     * @covers \aivecstore_postgres\instance::get_schema
+     */
+    public function test_postgres_schema(): void {
+        $this->resetAfterTest();
+        set_config('curlsecurityblockedhosts', '');
+        set_config('curlsecurityallowedport', '');
+
+        $instance = new \aivecstore_postgres\instance();
+        $instance->set_username('moodle');
+        $instance->set_endpoint('postgresql://db.example.com/vectors?sslmode=require&schema=vecstore_intdev');
+        $this->assertSame('vecstore_intdev', $instance->get_schema());
+        $this->assertSame("host='db.example.com' port='5432' dbname='vectors' user='moodle' sslmode='require'",
+            $instance->get_connection_string());
+
+        $instance->set_endpoint('postgresql://db.example.com/vectors?schema=');
+        $this->assertNull($instance->get_schema());
+        $instance->set_endpoint('postgresql://db.example.com/vectors');
+        $this->assertNull($instance->get_schema());
+    }
+
+    /**
      * Tests the validation of the Postgres endpoint.
      *
      * @dataProvider postgres_endpoint_provider
@@ -290,6 +313,9 @@ final class base_vecstore_instance_test extends \advanced_testcase {
             'insecure sslmode' => ['postgresql://db.example.com/vectors?sslmode=prefer', false],
             'credentials in url' => ['postgresql://user:pw@db.example.com/vectors', false],
             'other parameter' => ['postgresql://db.example.com/vectors?sslrootcert=/etc/passwd', false],
+            'schema' => ['postgresql://db.example.com/vectors?sslmode=require&schema=vecstore_intdev', true],
+            'empty schema' => ['postgresql://db.example.com/vectors?schema=', true],
+            'schema list' => ['postgresql://db.example.com/vectors?schema[]=a&schema[]=b', false],
             'no database' => ['postgresql://db.example.com', false],
             'wrong scheme' => ['https://db.example.com/vectors', false],
             'no url' => ['db.example.com', false],

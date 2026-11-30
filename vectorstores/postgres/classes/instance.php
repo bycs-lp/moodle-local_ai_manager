@@ -131,6 +131,17 @@ class instance extends base_vecstore_instance {
     }
 
     /**
+     * Returns the schema of the endpoint the collection tables are created and searched in.
+     *
+     * @return ?string the schema, null if the endpoint has no (or an empty) schema, then the default search_path of the
+     *  database user is used
+     */
+    public function get_schema(): ?string {
+        $parts = $this->parse_endpoint(trim((string) $this->get_endpoint()));
+        return $parts === null || $parts['schema'] === '' ? null : $parts['schema'];
+    }
+
+    /**
      * Returns whether the admin allows insecure (unencrypted) vector database connections.
      *
      * @return bool true if insecure connections are allowed
@@ -140,13 +151,14 @@ class instance extends base_vecstore_instance {
     }
 
     /**
-     * Splits an endpoint of the form postgresql://host[:port]/dbname[?sslmode=mode] into its parts.
+     * Splits an endpoint of the form postgresql://host[:port]/dbname[?sslmode=mode][&schema=schema] into its parts.
      *
      * Credentials and all other parameters are rejected: they have own fields or could redirect the connection
      * (e.g. host, service, sslrootcert).
      *
      * @param string $endpoint the endpoint
-     * @return ?array the parts (host, port, dbname, sslmode which is null if not specified), null if the format is invalid
+     * @return ?array the parts (host, port, dbname, sslmode and schema, which are null if not specified), null if the format
+     *  is invalid
      */
     protected function parse_endpoint(string $endpoint): ?array {
         $url = parse_url($endpoint);
@@ -166,7 +178,11 @@ class instance extends base_vecstore_instance {
         }
         $query = [];
         parse_str($url['query'] ?? '', $query);
-        if (array_diff(array_keys($query), ['sslmode']) || !is_string($query['sslmode'] ?? '')) {
+        if (
+            array_diff(array_keys($query), ['sslmode', 'schema'])
+            || !is_string($query['sslmode'] ?? '')
+            || !is_string($query['schema'] ?? '')
+        ) {
             return null;
         }
         return [
@@ -174,6 +190,7 @@ class instance extends base_vecstore_instance {
             'port' => $url['port'] ?? self::DEFAULT_PORT,
             'dbname' => rawurldecode($dbname),
             'sslmode' => $query['sslmode'] ?? null,
+            'schema' => $query['schema'] ?? null,
         ];
     }
 }

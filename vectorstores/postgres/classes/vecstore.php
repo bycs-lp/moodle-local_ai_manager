@@ -435,8 +435,45 @@ class vecstore extends base_vecstore {
             $this->connection = false;
             return false;
         }
+        $schema = $instance->get_schema();
+        if ($schema !== null && !$this->set_search_path($connection, $schema)) {
+            $this->connectionerror = pg_last_error($connection);
+            pg_close($connection);
+            $this->connection = false;
+            return false;
+        }
         $this->connection = $connection;
         return $this->connection;
+    }
+
+    /**
+     * Uses the schema of the endpoint for all tables of the connection.
+     *
+     * The collection tables are created and searched in the schema. The schema of the pgvector extension (e.g. public) is
+     * added behind it, so the type vector and its operators are found if the extension is installed in another schema.
+     * Without a schema the default search_path of the database user is used.
+     *
+     * @param \PgSql\Connection $connection the connection
+     * @param string $schema the schema of the endpoint
+     * @return bool true if the search_path has been set
+     */
+    protected function set_search_path(\PgSql\Connection $connection, string $schema): bool {
+        $result = @pg_query($connection, "SELECT n.nspname
+                                             FROM pg_extension e
+                                             JOIN pg_namespace n ON n.oid = e.extnamespace
+                                            WHERE e.extname = 'vector'");
+        if ($result === false) {
+            return false;
+        }
+        $schemas = [$schema];
+        $extensionschema = pg_fetch_result($result, 0, 0);
+        // The extension is created in the schema of the endpoint by create_collection() if it is not installed yet.
+        if ($extensionschema !== false && $extensionschema !== $schema) {
+            $schemas[] = $extensionschema;
+        }
+        $searchpath = implode(', ', array_map(static fn(string $name): string => pg_escape_identifier($connection, $name),
+            $schemas));
+        return @pg_query($connection, 'SET search_path TO ' . $searchpath) !== false;
     }
 
     /**
