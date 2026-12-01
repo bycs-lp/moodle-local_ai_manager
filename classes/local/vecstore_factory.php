@@ -156,16 +156,6 @@ class vecstore_factory {
     }
 
     /**
-     * Returns the primary vector store driver (backend implementation) for the current tenant.
-     *
-     * @return base_vecstore the primary driver
-     * @throws \moodle_exception if the tenant has no primary vector store
-     */
-    public function get_primary_vecstore(): base_vecstore {
-        return $this->get_vecstore_by_instance($this->get_primary_instance());
-    }
-
-    /**
      * Marks the given instance as the primary vector store for the current tenant.
      *
      * Sources already indexed in the previous primary vector store stay there, only new indexings use the new one.

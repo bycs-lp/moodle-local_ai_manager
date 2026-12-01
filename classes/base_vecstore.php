@@ -16,7 +16,6 @@
 
 namespace local_ai_manager;
 
-use core_plugin_manager;
 use local_ai_manager\local\vecstore_query_response;
 use local_ai_manager\local\vector_record;
 use local_ai_manager\local\vecstore_response;
@@ -73,21 +72,12 @@ abstract class base_vecstore {
     /**
      * Helper function for determining the plugin name based on this object.
      *
-     * For example for the class \aivecstore_qdrant\vectorstore this will return 'qdrant'.
+     * For example for the class \aivecstore_qdrant\vecstore this will return 'qdrant'.
      *
      * @return string the plugin name without the 'aivecstore_' frankenstyle prefix
      */
     final public function get_plugin_name(): string {
         return preg_replace('/^aivecstore_(.*)\\\\.*/', '$1', get_class($this));
-    }
-
-    /**
-     * Helper function to retrieve all enabled vector store subplugins.
-     *
-     * @return array array of strings of enabled vector store plugin names
-     */
-    final public static function get_all_vectorstores(): array {
-        return core_plugin_manager::instance()->get_enabled_plugins('aivecstore');
     }
 
     /**
@@ -100,8 +90,12 @@ abstract class base_vecstore {
      */
     public function get_collections(): array {
         global $DB;
-        return $DB->get_records_menu('local_ai_manager_collection', ['vecstoreid' => $this->instance->get_id()],
-            'embeddingmodel', 'embeddingmodel, collection');
+        return $DB->get_records_menu(
+            'local_ai_manager_collection',
+            ['vecstoreid' => $this->instance->get_id()],
+            'embeddingmodel',
+            'embeddingmodel, collection'
+        );
     }
 
     /**
@@ -227,8 +221,12 @@ abstract class base_vecstore {
      * @return vecstore_response structured response containing operation status and a query payload, the vectors of the
      *  matches are empty strings
      */
-    abstract public function query_collection(string $collection, array $vector, int $topk = 5,
-            array $filters = []): vecstore_response;
+    abstract public function query_collection(
+        string $collection,
+        array $vector,
+        int $topk = 5,
+        array $filters = []
+    ): vecstore_response;
 
     /**
      * Retrieves the stored embeddings of one document created by the given embedding model, without their vectors.
@@ -261,8 +259,11 @@ abstract class base_vecstore {
      * @return vecstore_response structured response containing operation status and a query payload, the vectors of the
      *  records are empty strings
      */
-    abstract protected function get_document_from_collection(string $collection, int $documentid,
-            array $filters): vecstore_response;
+    abstract protected function get_document_from_collection(
+        string $collection,
+        int $documentid,
+        array $filters
+    ): vecstore_response;
 
     /**
      * Deletes all embeddings carrying one of the given document ids.
@@ -350,8 +351,10 @@ abstract class base_vecstore {
      */
     protected function get_collection_record(string $model): ?\stdClass {
         global $DB;
-        $record = $DB->get_record('local_ai_manager_collection',
-            ['vecstoreid' => $this->instance->get_id(), 'embeddingmodel' => $model]);
+        $record = $DB->get_record(
+            'local_ai_manager_collection',
+            ['vecstoreid' => $this->instance->get_id(), 'embeddingmodel' => $model]
+        );
         return $record ?: null;
     }
 
