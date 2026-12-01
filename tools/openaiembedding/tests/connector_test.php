@@ -25,7 +25,7 @@ use local_ai_manager\request_options;
  *
  * @package    aitool_openaiembedding
  * @copyright  2026 ISB Bayern
- * @author     GitHub Copilot
+ * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \aitool_openaiembedding\connector
  */

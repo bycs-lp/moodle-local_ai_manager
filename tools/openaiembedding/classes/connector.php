@@ -29,7 +29,7 @@ use Psr\Http\Message\StreamInterface;
  *
  * @package    aitool_openaiembedding
  * @copyright  2026 ISB Bayern
- * @author     GitHub Copilot
+ * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class connector extends base_connector {
