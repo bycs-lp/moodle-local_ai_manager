@@ -425,7 +425,7 @@ class base_vecstore_instance {
             'text',
             'name',
             get_string('instancename', 'local_ai_manager'),
-            array_merge($textelementparams, ['placeholder' => 'e.g. Production Qdrant'])
+            array_merge($textelementparams, ['placeholder' => get_string('vecstorenameplaceholder', 'local_ai_manager')])
         );
         $mform->setType('name', PARAM_TEXT);
 
@@ -473,7 +473,7 @@ class base_vecstore_instance {
             'text',
             'endpoint',
             get_string('endpoint', 'local_ai_manager'),
-            array_merge($textelementparams, ['placeholder' => 'https://your-qdrant-host:6333'])
+            array_merge($textelementparams, ['placeholder' => get_string('vecstoreendpointplaceholder', 'local_ai_manager')])
         );
         $mform->setType('endpoint', PARAM_URL);
         $mform->addElement(
@@ -499,7 +499,7 @@ class base_vecstore_instance {
             'text',
             'collection',
             get_string('collection', 'local_ai_manager'),
-            array_merge($textelementparams, ['placeholder' => 'e.g. moodle_rag'])
+            array_merge($textelementparams, ['placeholder' => get_string('vecstorecollectionplaceholder', 'local_ai_manager')])
         );
         $mform->setType('collection', PARAM_TEXT);
         $mform->addHelpButton('collection', 'collection', 'local_ai_manager');

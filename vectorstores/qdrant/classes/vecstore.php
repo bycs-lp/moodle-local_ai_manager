@@ -42,7 +42,7 @@ class vecstore extends base_vecstore {
         if ($response['status'] === 200) {
             return vecstore_response::create_from_result();
         }
-        return $this->create_error_response($response, 'Could not connect to qdrant endpoint.');
+        return $this->create_error_response($response, get_string('vecstoreerror_connect', 'local_ai_manager'));
     }
 
     #[\Override]
@@ -55,13 +55,13 @@ class vecstore extends base_vecstore {
         ];
         $response = $this->request('PUT', '/collections/' . rawurlencode($collection), $body);
         if ($response['status'] !== 200) {
-            return $this->create_error_response($response, 'Could not create qdrant collection.');
+            return $this->create_error_response($response, get_string('vecstoreerror_createcollection', 'local_ai_manager'));
         }
         // Retrieval and deletion always filter by document id, without a payload index Qdrant filters inefficiently.
         $indexbody = ['field_name' => vector_record::PAYLOAD_DOCUMENTID, 'field_schema' => 'integer'];
         $response = $this->request('PUT', '/collections/' . rawurlencode($collection) . '/index?wait=true', $indexbody);
         if ($response['status'] !== 200) {
-            return $this->create_error_response($response, 'Could not create qdrant payload index.');
+            return $this->create_error_response($response, get_string('vecstoreerror_createindex', 'local_ai_manager'));
         }
         return vecstore_response::create_from_result();
     }
@@ -72,7 +72,7 @@ class vecstore extends base_vecstore {
         if ($response['status'] === 200) {
             return vecstore_response::create_from_result();
         }
-        return $this->create_error_response($response, 'Could not delete qdrant collection.');
+        return $this->create_error_response($response, get_string('vecstoreerror_deletecollection', 'local_ai_manager'));
     }
 
     #[\Override]
@@ -95,7 +95,7 @@ class vecstore extends base_vecstore {
         if ($response['status'] === 200) {
             return vecstore_response::create_from_result();
         }
-        return $this->create_error_response($response, 'Could not store embeddings in qdrant collection.');
+        return $this->create_error_response($response, get_string('vecstoreerror_storeembeddings', 'local_ai_manager'));
     }
 
     #[\Override]
@@ -115,7 +115,7 @@ class vecstore extends base_vecstore {
             return vecstore_response::create_from_query_result(vecstore_query_response::create_from_empty_result());
         }
         if ($response['status'] !== 200) {
-            return $this->create_error_response($response, 'Could not run qdrant similarity query.');
+            return $this->create_error_response($response, get_string('vecstoreerror_query', 'local_ai_manager'));
         }
         $matches = [];
         // The collections use the cosine metric, so the score is the cosine similarity.
@@ -144,7 +144,7 @@ class vecstore extends base_vecstore {
                 return vecstore_response::create_from_query_result(vecstore_query_response::create_from_empty_result());
             }
             if ($response['status'] !== 200) {
-                return $this->create_error_response($response, 'Could not fetch vectors from qdrant collection.');
+                return $this->create_error_response($response, get_string('vecstoreerror_fetchvectors', 'local_ai_manager'));
             }
             if (empty($response['data']['result']['points'])) {
                 break;
@@ -178,7 +178,7 @@ class vecstore extends base_vecstore {
                 return vecstore_response::create_from_query_result(vecstore_query_response::create_from_empty_result());
             }
             if ($response['status'] !== 200) {
-                return $this->create_error_response($response, 'Could not fetch document from qdrant collection.');
+                return $this->create_error_response($response, get_string('vecstoreerror_fetchdocument', 'local_ai_manager'));
             }
             foreach ($response['data']['result']['points'] ?? [] as $point) {
                 $records[] = vector_record::from_payload('', $point['payload'] ?? []);
@@ -206,7 +206,7 @@ class vecstore extends base_vecstore {
         if ($response['status'] === 200 || $response['status'] === 404) {
             return vecstore_response::create_from_result();
         }
-        return $this->create_error_response($response, 'Could not delete embeddings from qdrant collection.');
+        return $this->create_error_response($response, get_string('vecstoreerror_deleteembeddings', 'local_ai_manager'));
     }
 
     /**

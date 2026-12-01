@@ -64,7 +64,7 @@ class vecstore extends base_vecstore {
             return $this->create_connection_error_response();
         }
         if (pg_query($connection, 'SELECT 1') === false) {
-            return $this->create_error_response(503, 'Could not run postgres vecstore health query.',
+            return $this->create_error_response(503, get_string('vecstoreerror_healthcheck', 'local_ai_manager'),
                 pg_last_error($connection));
         }
         return vecstore_response::create_from_result();
@@ -84,13 +84,13 @@ class vecstore extends base_vecstore {
         $sql = "CREATE TABLE IF NOT EXISTS {$table} "
             . '(id text PRIMARY KEY, documentid bigint NOT NULL, embedding vector(' . $dimensions . '), payload jsonb)';
         if (pg_query($connection, $sql) === false) {
-            return $this->create_error_response(500, 'Could not create postgres vecstore collection table.',
+            return $this->create_error_response(500, get_string('vecstoreerror_createcollection', 'local_ai_manager'),
                 pg_last_error($connection));
         }
         // Retrieval and deletion always filter by document id, without this index every query scans the whole table.
         $index = pg_escape_identifier($connection, self::get_documentid_index_name($collection));
         if (pg_query($connection, "CREATE INDEX IF NOT EXISTS {$index} ON {$table} (documentid)") === false) {
-            return $this->create_error_response(500, 'Could not create postgres vecstore collection index.',
+            return $this->create_error_response(500, get_string('vecstoreerror_createindex', 'local_ai_manager'),
                 pg_last_error($connection));
         }
         return vecstore_response::create_from_result();
@@ -104,7 +104,7 @@ class vecstore extends base_vecstore {
         }
         $table = pg_escape_identifier($connection, $collection);
         if (pg_query($connection, "DROP TABLE IF EXISTS {$table}") === false) {
-            return $this->create_error_response(500, 'Could not delete postgres vecstore collection table.',
+            return $this->create_error_response(500, get_string('vecstoreerror_deletecollection', 'local_ai_manager'),
                 pg_last_error($connection));
         }
         return vecstore_response::create_from_result();
@@ -141,7 +141,7 @@ class vecstore extends base_vecstore {
         }
         pg_query($connection, $success ? 'COMMIT' : 'ROLLBACK');
         if (!$success) {
-            return $this->create_error_response(500, 'Could not store embeddings in postgres vecstore collection.',
+            return $this->create_error_response(500, get_string('vecstoreerror_storeembeddings', 'local_ai_manager'),
                 pg_last_error($connection));
         }
         return vecstore_response::create_from_result();
@@ -176,7 +176,7 @@ class vecstore extends base_vecstore {
 
         $result = @pg_query_params($connection, $sql, $params);
         if ($result === false) {
-            return $this->create_error_response(500, 'Could not run postgres vecstore similarity query.',
+            return $this->create_error_response(500, get_string('vecstoreerror_query', 'local_ai_manager'),
                 pg_last_error($connection));
         }
         return vecstore_response::create_from_query_result(
@@ -197,7 +197,7 @@ class vecstore extends base_vecstore {
         $columns = $this->is_managed_collection($collection) ? 'id, documentid, payload' : 'id, payload';
         $result = @pg_query($connection, "SELECT {$columns}, embedding::text AS vector FROM {$table}");
         if ($result === false) {
-            return $this->create_error_response(500, 'Could not fetch vectors from postgres vecstore collection.',
+            return $this->create_error_response(500, get_string('vecstoreerror_fetchvectors', 'local_ai_manager'),
                 pg_last_error($connection));
         }
         return vecstore_response::create_from_query_result(
@@ -223,7 +223,7 @@ class vecstore extends base_vecstore {
         $sql = "SELECT id, documentid, payload, '' AS vector FROM {$table} WHERE " . implode(' AND ', $conditions);
         $result = @pg_query_params($connection, $sql, $params);
         if ($result === false) {
-            return $this->create_error_response(500, 'Could not fetch document from postgres vecstore collection.',
+            return $this->create_error_response(500, get_string('vecstoreerror_fetchdocument', 'local_ai_manager'),
                 pg_last_error($connection));
         }
         return vecstore_response::create_from_query_result(
@@ -248,7 +248,7 @@ class vecstore extends base_vecstore {
         $placeholders = array_map(static fn(int $index): string => '$' . ($index + 1), array_keys($params));
         $sql = "DELETE FROM {$table} WHERE documentid IN (" . implode(', ', $placeholders) . ')';
         if (@pg_query_params($connection, $sql, $params) === false) {
-            return $this->create_error_response(500, 'Could not delete embeddings from postgres vecstore collection.',
+            return $this->create_error_response(500, get_string('vecstoreerror_deleteembeddings', 'local_ai_manager'),
                 pg_last_error($connection));
         }
         return vecstore_response::create_from_result();
@@ -367,12 +367,14 @@ class vecstore extends base_vecstore {
      */
     protected function create_connection_error_response(): vecstore_response {
         if ($this->connectionrefused) {
-            return $this->create_error_response(400, 'The PostgreSQL connection settings are not allowed.', $this->connectionerror);
+            return $this->create_error_response(400, get_string('error_connectionsettingsnotallowed', 'aivecstore_postgres'),
+                $this->connectionerror);
         }
         if (preg_match('/\b(authentication|password|pg_hba)\b/i', $this->connectionerror)) {
-            return $this->create_error_response(401, 'PostgreSQL authentication failed.', $this->connectionerror);
+            return $this->create_error_response(401, get_string('error_authenticationfailed', 'aivecstore_postgres'),
+                $this->connectionerror);
         }
-        return $this->create_error_response(503, 'Could not connect to postgres vecstore backend.', $this->connectionerror);
+        return $this->create_error_response(503, get_string('vecstoreerror_connect', 'local_ai_manager'), $this->connectionerror);
     }
 
     /**

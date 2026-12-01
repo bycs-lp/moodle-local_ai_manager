@@ -43,7 +43,7 @@ class instance extends base_vecstore_instance {
         // Adapt the shared endpoint field: it is not an HTTP URL.
         $endpointelement = $mform->getElement('endpoint');
         $endpointelement->setLabel(get_string('endpoint', 'aivecstore_postgres'));
-        $endpointelement->updateAttributes(['placeholder' => 'postgresql://your-db-host:5432/dbname']);
+        $endpointelement->updateAttributes(['placeholder' => get_string('endpointplaceholder', 'aivecstore_postgres')]);
         $mform->setType('endpoint', PARAM_RAW_TRIMMED);
         $mform->getElement('endpointdescription')->setText(get_string('endpointdescription', 'aivecstore_postgres'));
     }
