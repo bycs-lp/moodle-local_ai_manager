@@ -87,11 +87,6 @@ class testable_vecstore extends base_vecstore {
     }
 
     #[\Override]
-    public function get_all(string $collection): vecstore_response {
-        return $this->query_collection($collection, [], PHP_INT_MAX);
-    }
-
-    #[\Override]
     protected function get_document_from_collection(string $collection, int $documentid, array $filters): vecstore_response {
         $records = [];
         foreach ($this->collections[$collection]['vectors'] ?? [] as $embedding) {

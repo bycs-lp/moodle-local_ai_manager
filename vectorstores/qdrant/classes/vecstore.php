@@ -104,7 +104,8 @@ class vecstore extends base_vecstore {
             'vector' => array_values($vector),
             'limit' => $topk,
             'with_payload' => true,
-            'with_vector' => true,
+            // The vectors are not needed by callers, reading them would multiply the transferred data.
+            'with_vector' => false,
         ];
         if (!empty($filters)) {
             $body['filter'] = $this->build_filter($filters);
@@ -121,40 +122,12 @@ class vecstore extends base_vecstore {
         // The collections use the cosine metric, so the score is the cosine similarity.
         foreach ($response['data']['result'] as $hit) {
             $matches[] = vector_record::from_payload(
-                json_encode(array_values($hit['vector'])),
+                '',
                 $hit['payload'] ?? [],
                 (float) $hit['score']
             );
         }
         return vecstore_response::create_from_query_result(vecstore_query_response::create_from_result($matches));
-    }
-
-    #[\Override]
-    public function get_all(string $collection): vecstore_response {
-        $vectors = [];
-        $offset = null;
-        do {
-            $body = ['limit' => 100, 'with_payload' => true, 'with_vector' => true];
-            if (!is_null($offset)) {
-                $body['offset'] = $offset;
-            }
-            $response = $this->request('POST', '/collections/' . rawurlencode($collection) . '/points/scroll', $body);
-            // A missing collection contains no vectors.
-            if ($response['status'] === 404) {
-                return vecstore_response::create_from_query_result(vecstore_query_response::create_from_empty_result());
-            }
-            if ($response['status'] !== 200) {
-                return $this->create_error_response($response, get_string('vecstoreerror_fetchvectors', 'local_ai_manager'));
-            }
-            if (empty($response['data']['result']['points'])) {
-                break;
-            }
-            foreach ($response['data']['result']['points'] as $point) {
-                $vectors[] = vector_record::from_payload(json_encode(array_values($point['vector'])), $point['payload'] ?? []);
-            }
-            $offset = $response['data']['result']['next_page_offset'] ?? null;
-        } while (!is_null($offset));
-        return vecstore_response::create_from_query_result(vecstore_query_response::create_from_result($vectors));
     }
 
     #[\Override]

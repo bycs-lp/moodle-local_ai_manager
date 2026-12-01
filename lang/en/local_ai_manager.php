@@ -388,7 +388,6 @@ $string['vecstoreerror_createindex'] = 'The document index of the collection cou
 $string['vecstoreerror_deletecollection'] = 'The collection could not be deleted from the vector database.';
 $string['vecstoreerror_deleteembeddings'] = 'The embeddings could not be deleted from the vector database.';
 $string['vecstoreerror_fetchdocument'] = 'The embeddings of the document could not be read from the vector database.';
-$string['vecstoreerror_fetchvectors'] = 'The vectors could not be read from the vector database.';
 $string['vecstoreerror_healthcheck'] = 'The vector database is reachable, but does not answer queries.';
 $string['vecstoreerror_query'] = 'The similarity search in the vector database failed.';
 $string['vecstoreerror_storeembeddings'] = 'The embeddings could not be stored in the vector database.';

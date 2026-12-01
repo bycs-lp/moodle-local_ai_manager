@@ -166,10 +166,11 @@ class vecstore extends base_vecstore {
         $where = empty($conditions) ? '' : ('WHERE ' . implode(' AND ', $conditions));
 
         $columns = $managed ? 'id, documentid, payload' : 'id, payload';
-        // The nearest neighbours are determined first, only their vectors are converted to text and their payloads read.
-        // Otherwise this is done for every candidate row before sorting, which makes searches over large sources
-        // (thousands of chunks) several times slower. The operator <=> is the cosine distance, the score the cosine similarity.
-        $sql = "SELECT {$columns}, embedding::text AS vector, 1 - (embedding <=> \$1::vector) AS score "
+        // The nearest neighbours are determined first, only their payloads are read. Otherwise this is done for every
+        // candidate row before sorting, which makes searches over large sources (thousands of chunks) several times slower.
+        // The vectors are not needed by callers, reading them would multiply the transferred data. The operator <=> is the
+        // cosine distance, the score the cosine similarity.
+        $sql = "SELECT {$columns}, '' AS vector, 1 - (embedding <=> \$1::vector) AS score "
             . "FROM (SELECT {$columns}, embedding FROM {$table} {$where} "
             . "ORDER BY embedding <=> \$1::vector ASC LIMIT " . (int) $topk . ') AS nearest '
             . "ORDER BY embedding <=> \$1::vector ASC";
@@ -177,27 +178,6 @@ class vecstore extends base_vecstore {
         $result = @pg_query_params($connection, $sql, $params);
         if ($result === false) {
             return $this->create_error_response(500, get_string('vecstoreerror_query', 'local_ai_manager'),
-                pg_last_error($connection));
-        }
-        return vecstore_response::create_from_query_result(
-            vecstore_query_response::create_from_result($this->rows_to_records($result))
-        );
-    }
-
-    #[\Override]
-    public function get_all(string $collection): vecstore_response {
-        $connection = $this->get_connection();
-        if (!$connection) {
-            return $this->create_connection_error_response();
-        }
-        if (!$this->table_exists($collection)) {
-            return vecstore_response::create_from_query_result(vecstore_query_response::create_from_empty_result());
-        }
-        $table = pg_escape_identifier($connection, $collection);
-        $columns = $this->is_managed_collection($collection) ? 'id, documentid, payload' : 'id, payload';
-        $result = @pg_query($connection, "SELECT {$columns}, embedding::text AS vector FROM {$table}");
-        if ($result === false) {
-            return $this->create_error_response(500, get_string('vecstoreerror_fetchvectors', 'local_ai_manager'),
                 pg_last_error($connection));
         }
         return vecstore_response::create_from_query_result(

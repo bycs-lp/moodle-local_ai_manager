@@ -200,7 +200,8 @@ abstract class base_vecstore {
      * @param array $filters optional payload filters keyed by payload field. A scalar value matches that field
      *  exactly; an array value matches any of the given values (IN semantics), e.g.
      *  ['documentid' => [12, 34]] restricts the search to those document ids
-     * @return vecstore_response structured response containing operation status and a query payload
+     * @return vecstore_response structured response containing operation status and a query payload, the vectors of the
+     *  matches are empty strings
      */
     public function query(string $model, array $vector, int $topk = 5, array $filters = []): vecstore_response {
         $collectionrecord = $this->get_collection_record($model);
@@ -223,18 +224,11 @@ abstract class base_vecstore {
      * @param array $vector the query embedding vector as array of floats
      * @param int $topk the maximum number of nearest neighbours to return
      * @param array $filters optional payload filters, see {@see self::query()}
-     * @return vecstore_response structured response containing operation status and a query payload
+     * @return vecstore_response structured response containing operation status and a query payload, the vectors of the
+     *  matches are empty strings
      */
     abstract public function query_collection(string $collection, array $vector, int $topk = 5,
             array $filters = []): vecstore_response;
-
-    /**
-     * Retrieves all embeddings currently stored in a collection.
-     *
-     * @param string $collection the backend name of the collection
-     * @return vecstore_response structured response containing operation status and a query payload
-     */
-    abstract public function get_all(string $collection): vecstore_response;
 
     /**
      * Retrieves the stored embeddings of one document created by the given embedding model, without their vectors.

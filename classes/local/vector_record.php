@@ -100,7 +100,10 @@ class vector_record {
     /**
      * Returns the embedding vector.
      *
-     * @return string The (JSON string representation of the) embedding vector.
+     * Search matches and the records of a document read from the vector store carry no vector, see
+     * {@see \local_ai_manager\base_vecstore::query()} and {@see \local_ai_manager\base_vecstore::get_document()}.
+     *
+     * @return string The (JSON string representation of the) embedding vector, empty if the record carries no vector.
      */
     public function get_vector(): string {
         return $this->vector;
