@@ -30,8 +30,8 @@ use local_ai_manager\local\vector_record;
  * @copyright  2026 Exputo Inc.
  * @author     David Pesce <david.pesce@exputo.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \aivecstore_qdrant\vecstore
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(vecstore::class)]
 final class vecstore_test extends \advanced_testcase {
     /** @var vecstore the driver under test */
     private vecstore $driver;

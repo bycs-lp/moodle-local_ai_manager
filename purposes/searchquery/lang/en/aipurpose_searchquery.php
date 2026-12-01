@@ -29,6 +29,3 @@ $string['privacy:metadata'] = 'The local ai_manager purpose subplugin "Search qu
 $string['purposedescription'] = 'The purpose "Search query generation" is being used internally to turn the latest message of a conversation and its history into a self-contained search query. The search query is then being used to search the selected sources for matching content.';
 $string['requestcount'] = 'search query requests';
 $string['requestcount_shortened'] = 'search queries';
-
-
-

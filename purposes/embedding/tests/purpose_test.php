@@ -58,5 +58,3 @@ final class purpose_test extends \basic_testcase {
         $this->addToAssertionCount(1);
     }
 }
-
-

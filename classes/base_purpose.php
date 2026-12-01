@@ -183,8 +183,8 @@ class base_purpose {
         // sources, listeners fall back to their own defaults if not set:
         // - minsimilarity: the minimum cosine similarity a retrieved excerpt must have to the prompt,
         // - maxretrievedchars: the maximum number of characters of the retrieved excerpts. This only limits the content
-        //   retrieved from the sources, not the whole prompt (prompt, conversation history, system message and other added
-        //   contexts are not counted).
+        // retrieved from the sources, not the whole prompt (prompt, conversation history, system message and other added
+        // contexts are not counted).
         $options['minsimilarity'] = PARAM_FLOAT;
         $options['maxretrievedchars'] = PARAM_INT;
         $additionalpurposeoptions = $this->get_additional_purpose_options();

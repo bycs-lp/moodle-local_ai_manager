@@ -157,4 +157,3 @@ class vecstore_response {
         return $vecstoreresponse;
     }
 }
-

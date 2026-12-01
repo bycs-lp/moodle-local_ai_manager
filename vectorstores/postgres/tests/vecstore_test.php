@@ -29,8 +29,8 @@ use local_ai_manager\local\vector_record;
  * @copyright  2026 Exputo Inc.
  * @author     David Pesce <david.pesce@exputo.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \aivecstore_postgres\vecstore
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(vecstore::class)]
 final class vecstore_test extends \advanced_testcase {
     /** @var vecstore the driver under test */
     private vecstore $driver;
@@ -221,9 +221,11 @@ final class vecstore_test extends \advanced_testcase {
      */
     public function test_connection_is_closed_when_driver_is_released(): void {
         $monitor = pg_connect($this->dsn, PGSQL_CONNECT_FORCE_NEW);
-        $countconnections = static fn(): int => (int) pg_fetch_result(pg_query($monitor,
+        $countconnections = static fn(): int => (int) pg_fetch_result(pg_query(
+            $monitor,
             "SELECT count(*) FROM pg_stat_activity WHERE usename = current_user AND backend_type = 'client backend' "
-            . 'AND pid <> pg_backend_pid()'), 0, 0);
+            . 'AND pid <> pg_backend_pid()'
+        ), 0, 0);
         $before = $countconnections();
 
         $driver = new vecstore($this->driver->get_instance());
@@ -299,8 +301,11 @@ final class vecstore_test extends \advanced_testcase {
                 new vector_record(json_encode([0.0, 1.0, 0.0, 0.0]), 'y', 102),
             ])->get_code());
             $table = $driver->get_collections()[self::MODEL];
-            $schemas = pg_fetch_all_columns(pg_query_params($connection,
-                'SELECT schemaname FROM pg_tables WHERE tablename = $1', [$table]));
+            $schemas = pg_fetch_all_columns(pg_query_params(
+                $connection,
+                'SELECT schemaname FROM pg_tables WHERE tablename = $1',
+                [$table]
+            ));
             $this->assertSame([$schema], $schemas);
 
             $matches = $driver->query(self::MODEL, [0.0, 1.0, 0.0, 0.0], 1)->get_queryresponse()->get_matches();

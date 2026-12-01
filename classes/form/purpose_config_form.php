@@ -91,7 +91,10 @@ class purpose_config_form extends \moodleform {
         $purposeinfoicon = $OUTPUT->render_from_template('local_ai_manager/purposeinfoicon', ['purposename' => $purpose]);
         $mform->addElement(
             'html',
-            \core\output\html_writer::div($heading . $purposeinfoicon, 'd-flex justify-content-between align-items-center mt-4 mb-2')
+            \core\output\html_writer::div(
+                $heading . $purposeinfoicon,
+                'd-flex justify-content-between align-items-center mt-4 mb-2'
+            )
         );
 
         $mform->addElement(

@@ -45,19 +45,35 @@ class vecstore_release_form extends \moodleform {
         $usages = $this->_customdata['usages'];
 
         if (empty($usages)) {
-            $mform->addElement('static', 'nousage', '',
-                get_string('vecstorereleasenousage', 'local_ai_manager', s($vecstorename)));
+            $mform->addElement(
+                'static',
+                'nousage',
+                '',
+                get_string('vecstorereleasenousage', 'local_ai_manager', s($vecstorename))
+            );
         } else {
-            $mform->addElement('static', 'warning', '',
-                get_string('vecstorereleasewarning', 'local_ai_manager', s($vecstorename)));
+            $mform->addElement(
+                'static',
+                'warning',
+                '',
+                get_string('vecstorereleasewarning', 'local_ai_manager', s($vecstorename))
+            );
             foreach ($usages as $component => $descriptions) {
                 foreach ($descriptions as $index => $description) {
-                    $mform->addElement('static', 'usage_' . $component . '_' . $index,
-                        get_string('pluginname', $component), $description);
+                    $mform->addElement(
+                        'static',
+                        'usage_' . $component . '_' . $index,
+                        get_string('pluginname', $component),
+                        $description
+                    );
                 }
             }
-            $mform->addElement('advcheckbox', 'deletevectors', '',
-                get_string('vecstorereleasedeletevectors', 'local_ai_manager'));
+            $mform->addElement(
+                'advcheckbox',
+                'deletevectors',
+                '',
+                get_string('vecstorereleasedeletevectors', 'local_ai_manager')
+            );
         }
 
         $this->add_action_buttons(true, $this->_customdata['submitlabel']);

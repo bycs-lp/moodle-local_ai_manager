@@ -29,5 +29,3 @@ $string['endpointhint_azure'] = 'Enter the full endpoint URL from your Azure Ope
 $string['error_emptyembedding'] = 'The embedding response from the API was empty. No usable embedding could be retrieved.';
 $string['pluginname'] = 'OpenAI Embedding';
 $string['privacy:metadata'] = 'The local ai_manager tool subplugin "OpenAI Embedding" does not store any personal data.';
-
-

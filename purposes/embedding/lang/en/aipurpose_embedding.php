@@ -28,4 +28,3 @@ $string['privacy:metadata'] = 'The local ai_manager purpose subplugin "Embedding
 $string['purposedescription'] = 'The purpose "Embedding" is being used to turn text into numerical vector representations that capture semantic meaning. A text prompt is being sent to the external AI system and it will return an embedding vector, typically used for semantic search, clustering and retrieval-augmented generation.';
 $string['requestcount'] = 'embedding requests';
 $string['requestcount_shortened'] = 'embeddings';
-

@@ -22,6 +22,7 @@
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->version  = 2026063000;
@@ -29,4 +30,3 @@ $plugin->requires = 2025041400;
 $plugin->release = '0.0.1';
 $plugin->component = 'aivecstore_postgres';
 $plugin->maturity = MATURITY_ALPHA;
-

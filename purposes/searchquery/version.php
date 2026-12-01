@@ -22,6 +22,7 @@
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->version  = 2026111700;
@@ -29,4 +30,3 @@ $plugin->requires = 2023042403;
 $plugin->release = '0.0.1';
 $plugin->component = 'aipurpose_searchquery';
 $plugin->maturity = MATURITY_ALPHA;
-

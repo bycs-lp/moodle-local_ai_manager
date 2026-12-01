@@ -78,4 +78,3 @@ final class config_manager_test extends \advanced_testcase {
         $this->assertSame(5, $configmanager->get_max_requests($purposeobject, $role));
     }
 }
-

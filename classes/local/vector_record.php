@@ -43,12 +43,6 @@ class vector_record {
     /**
      * Constructor.
      *
-     * @param string $vector The (JSON string representation of the) embedding vector.
-     * @param string $content The textual content associated with the vector.
-     * @param int $documentid The caller defined id of the document the vector belongs to, 0 if unknown.
-     * @param array $metadata Additional scalar payload values indexed by payload key, stored next to the content.
-     * @param ?float $score The cosine similarity of a search match to the query vector, null if the record is no search
-     *  match.
      * @throws \coding_exception If the metadata uses a reserved payload key.
      */
     public function __construct(
@@ -58,7 +52,7 @@ class vector_record {
         private readonly string $content,
         /** @var int The caller defined id of the document the vector belongs to, 0 if unknown. */
         private readonly int $documentid,
-        /** @var array Additional scalar payload values indexed by payload key. */
+        /** @var array Additional scalar payload values indexed by payload key, stored next to the content. */
         private readonly array $metadata = [],
         /** @var ?float The cosine similarity of a search match to the query vector, null if the record is no search match. */
         private readonly ?float $score = null,
@@ -148,4 +142,3 @@ class vector_record {
         return $this->score;
     }
 }
-

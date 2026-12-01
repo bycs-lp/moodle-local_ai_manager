@@ -30,4 +30,3 @@ namespace local_ai_manager;
  */
 class collection_not_found_exception extends \Exception {
 }
-

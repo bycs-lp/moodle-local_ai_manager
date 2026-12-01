@@ -75,4 +75,3 @@ class vecstore_query_response {
         return $queryresponse;
     }
 }
-

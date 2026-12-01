@@ -87,4 +87,3 @@ class instance extends base_instance {
         return !empty($this->get_customfield2());
     }
 }
-

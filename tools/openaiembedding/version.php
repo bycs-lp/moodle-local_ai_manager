@@ -22,6 +22,7 @@
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->version  = 2026063000;
@@ -29,4 +30,3 @@ $plugin->requires = 2023042403;
 $plugin->release = '0.1.0';
 $plugin->component = 'aitool_openaiembedding';
 $plugin->maturity = MATURITY_ALPHA;
-

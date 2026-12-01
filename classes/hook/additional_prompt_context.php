@@ -47,9 +47,6 @@ final class additional_prompt_context {
 
     /**
      * Constructor.
-     *
-     * @param string $prompttext The prompt text of the user.
-     * @param request_options $requestoptions The sanitized request options, including purpose, context and component.
      */
     public function __construct(
         /** @var string The prompt text of the user. */
@@ -96,4 +93,3 @@ final class additional_prompt_context {
         return $this->resultdata;
     }
 }
-

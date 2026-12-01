@@ -36,8 +36,6 @@ class vecstore_usage {
 
     /**
      * Constructor.
-     *
-     * @param base_vecstore_instance $instance The vector store instance the usage is collected for.
      */
     public function __construct(
         /** @var base_vecstore_instance The vector store instance the usage is collected for. */

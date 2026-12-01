@@ -247,8 +247,10 @@ class model_edit_form extends dynamic_form {
         }
 
         // The minimum similarity is a cosine similarity.
-        if (!empty($data['embedding']) && ($data['minsimilarity'] ?? '') !== ''
-                && ($data['minsimilarity'] < -1 || $data['minsimilarity'] > 1)) {
+        if (
+            !empty($data['embedding']) && ($data['minsimilarity'] ?? '') !== ''
+            && ($data['minsimilarity'] < -1 || $data['minsimilarity'] > 1)
+        ) {
             $errors['minsimilarity'] = get_string('model_minsimilarity_invalid', 'local_ai_manager');
         }
 

@@ -116,8 +116,11 @@ final class base_vecstore_test extends \advanced_testcase {
         $vecstore->insert_embeddings('model-a', [$this->create_vector(1, [0.1, 0.2, 0.3])]);
 
         $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessage(get_string('exception_vecstoredimensionmismatch', 'local_ai_manager',
-            ['model' => 'model-a', 'modeldimensions' => 2, 'vecstoredimensions' => 3]));
+        $this->expectExceptionMessage(get_string(
+            'exception_vecstoredimensionmismatch',
+            'local_ai_manager',
+            ['model' => 'model-a', 'modeldimensions' => 2, 'vecstoredimensions' => 3]
+        ));
         $vecstore->query('model-a', [0.1, 0.2]);
     }
 
@@ -182,8 +185,11 @@ final class base_vecstore_test extends \advanced_testcase {
         $vecstore = $this->create_vecstore('');
 
         $this->expectException(\moodle_exception::class);
-        $this->expectExceptionMessage(get_string('exception_vecstorenocollection', 'local_ai_manager',
-            get_string('pluginname', 'aivecstore_qdrant')));
+        $this->expectExceptionMessage(get_string(
+            'exception_vecstorenocollection',
+            'local_ai_manager',
+            get_string('pluginname', 'aivecstore_qdrant')
+        ));
         $vecstore->insert_embeddings('model-a', [$this->create_vector(1, [0.1, 0.2])]);
     }
 }

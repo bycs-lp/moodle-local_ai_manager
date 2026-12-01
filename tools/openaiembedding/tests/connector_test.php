@@ -27,8 +27,8 @@ use local_ai_manager\request_options;
  * @copyright  2026 ISB Bayern
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \aitool_openaiembedding\connector
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(connector::class)]
 final class connector_test extends \advanced_testcase {
     /**
      * Helper to invoke the protected get_endpoint_url() method.
@@ -64,8 +64,6 @@ final class connector_test extends \advanced_testcase {
 
     /**
      * Tests that get_endpoint_url() returns the hardcoded default when no endpoint is configured.
-     *
-     * @covers ::get_endpoint_url
      */
     public function test_get_endpoint_url_returns_default_when_empty(): void {
         $this->assertEquals(
@@ -76,8 +74,6 @@ final class connector_test extends \advanced_testcase {
 
     /**
      * Tests that get_endpoint_url() returns the configured custom endpoint when one is set.
-     *
-     * @covers ::get_endpoint_url
      */
     public function test_get_endpoint_url_returns_custom_when_set(): void {
         $customurl = 'https://my-proxy.example.com/v1/embeddings';
@@ -89,8 +85,6 @@ final class connector_test extends \advanced_testcase {
 
     /**
      * Tests that get_prompt_data() sends the input and model when azure is disabled.
-     *
-     * @covers ::get_prompt_data
      */
     public function test_get_prompt_data_without_azure_contains_model(): void {
         $connector = $this->make_connector('', false, 'text-embedding-3-large');
@@ -101,8 +95,6 @@ final class connector_test extends \advanced_testcase {
 
     /**
      * Tests that get_prompt_data() omits the model when azure is enabled.
-     *
-     * @covers ::get_prompt_data
      */
     public function test_get_prompt_data_with_azure_omits_model(): void {
         $connector = $this->make_connector('', true, 'text-embedding-3-large');
@@ -113,8 +105,6 @@ final class connector_test extends \advanced_testcase {
 
     /**
      * Tests that execute_prompt_completion() extracts the embedding vector and usage information.
-     *
-     * @covers ::execute_prompt_completion
      */
     public function test_execute_prompt_completion_extracts_embedding(): void {
         $connector = $this->make_connector('');
@@ -215,4 +205,3 @@ final class connector_test extends \advanced_testcase {
         $this->assertSame($apiresponse, $response->get_debuginfo());
     }
 }
-

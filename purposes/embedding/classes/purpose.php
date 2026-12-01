@@ -94,5 +94,3 @@ class purpose extends base_purpose {
         return true;
     }
 }
-
-

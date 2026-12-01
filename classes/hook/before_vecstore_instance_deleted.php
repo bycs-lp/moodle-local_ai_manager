@@ -33,9 +33,6 @@ use local_ai_manager\base_vecstore_instance;
 class before_vecstore_instance_deleted {
     /**
      * Constructor.
-     *
-     * @param base_vecstore_instance $instance The vector store instance being deleted.
-     * @param bool $deletevectors Whether the user chose to delete the stored vectors.
      */
     public function __construct(
         /** @var base_vecstore_instance The vector store instance being deleted. */

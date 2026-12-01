@@ -452,8 +452,11 @@ function xmldb_local_ai_manager_upgrade($oldversion) {
         // The import skips existing models: BAAI/bge-m3 has been imported before with wrong flags (text generation,
         // deprecated, temperature), and when upgrading from versions before 2026113001 the previous step has already
         // imported all embedding models without the embedding and minsimilarity fields.
-        $models = json_decode(file_get_contents($CFG->dirroot . '/local/ai_manager/db/models.json'), true,
-            flags: JSON_THROW_ON_ERROR);
+        $models = json_decode(
+            file_get_contents($CFG->dirroot . '/local/ai_manager/db/models.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR
+        );
         foreach ($models as $model) {
             if (empty($model['embedding'])) {
                 continue;

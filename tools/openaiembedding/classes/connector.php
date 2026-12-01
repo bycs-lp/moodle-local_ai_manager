@@ -131,5 +131,3 @@ class connector extends base_connector {
         return $this->instance->get_endpoint() ?: self::DEFAULT_OPENAI_EMBEDDINGS_ENDPOINT;
     }
 }
-
-
