@@ -126,6 +126,7 @@ $string['error_invalid_tenants_redirect'] = 'The tenant you tried to access has 
 $string['error_limitreached'] = 'You have reached the maximum amount of requests for this purpose. Please wait until the counter has been reset.';
 $string['error_max_requests_period'] = 'The time window must be at least {$a}.';
 $string['error_noaitoolassignedforpurpose'] = 'There is no AI tool assigned for the purpose "{$a}"';
+$string['error_nocontextiftenant'] = 'A context cannot be specified together with a tenant.';
 $string['error_purposedisabled'] = 'The purpose "{$a}" is disabled by your site admin.';
 $string['error_purposenotconfigured'] = 'There is no AI tool configured for the purpose "{$a}". Please contact your tenant manager.';
 $string['error_sendingrequestfailed'] = 'Sending the request to the AI tool failed.';

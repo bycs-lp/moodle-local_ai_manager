@@ -36,7 +36,7 @@ class utils {
 
         $jsonpath = $CFG->dirroot . '/local/ai_manager/db/models.json';
         if (!file_exists($jsonpath)) {
-            throw new \moodle_exception('Models JSON file not found: ' . $jsonpath);
+            throw new \coding_exception('Models JSON file not found: ' . $jsonpath);
         }
 
         $models = json_decode(file_get_contents($jsonpath), true);
