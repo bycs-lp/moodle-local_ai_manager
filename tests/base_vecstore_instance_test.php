@@ -28,14 +28,13 @@ use stdClass;
  * @copyright  2026 Exputo Inc.
  * @author     David Pesce <david.pesce@exputo.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \local_ai_manager\base_vecstore_instance
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(base_vecstore_instance::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(vecstore_factory::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\aivecstore_postgres\instance::class)]
 final class base_vecstore_instance_test extends \advanced_testcase {
     /**
      * Tests that a vector store instance can be stored and loaded again from the database.
-     *
-     * @covers \local_ai_manager\base_vecstore_instance::store
-     * @covers \local_ai_manager\base_vecstore_instance::load
      */
     public function test_store_and_load(): void {
         $this->resetAfterTest();
@@ -63,8 +62,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
 
     /**
      * Tests that updating an existing instance does not create a second record.
-     *
-     * @covers \local_ai_manager\base_vecstore_instance::store
      */
     public function test_update_does_not_duplicate(): void {
         global $DB;
@@ -85,9 +82,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
 
     /**
      * Tests the store_formdata/get_formdata round trip via a backend subclass.
-     *
-     * @covers \local_ai_manager\base_vecstore_instance::store_formdata
-     * @covers \local_ai_manager\base_vecstore_instance::get_formdata
      */
     public function test_formdata_roundtrip(): void {
         $this->resetAfterTest();
@@ -110,8 +104,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
 
     /**
      * Tests that validation rejects an empty name and a non-SSL endpoint.
-     *
-     * @covers \local_ai_manager\base_vecstore_instance::validation
      */
     public function test_validation(): void {
         $this->resetAfterTest();
@@ -134,8 +126,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
 
     /**
      * Tests that get_all_instances is scoped to the current tenant by default.
-     *
-     * @covers \local_ai_manager\base_vecstore_instance::get_all_instances
      */
     public function test_get_all_instances_tenant_scoped(): void {
         $this->resetAfterTest();
@@ -156,9 +146,29 @@ final class base_vecstore_instance_test extends \advanced_testcase {
     }
 
     /**
-     * Tests that deleting an instance removes its database record and the bookkeeping of its collections.
+     * Tests that get_all_instances returns the instance classes of the vector store backends.
      *
-     * @covers \local_ai_manager\base_vecstore_instance::delete
+     * The drivers require their own instance class, e.g. the postgres driver builds the connection string with it.
+     */
+    public function test_get_all_instances_returns_backend_instances(): void {
+        $this->resetAfterTest();
+
+        foreach (['qdrant', 'postgres'] as $vecstore) {
+            $instance = new base_vecstore_instance();
+            $instance->set_name($vecstore);
+            $instance->set_vecstore($vecstore);
+            $instance->store();
+        }
+
+        $classes = array_map(
+            static fn(base_vecstore_instance $instance): string => get_class($instance),
+            base_vecstore_instance::get_all_instances(true)
+        );
+        $this->assertSame([\aivecstore_qdrant\instance::class, \aivecstore_postgres\instance::class], $classes);
+    }
+
+    /**
+     * Tests that deleting an instance removes its database record and the bookkeeping of its collections.
      */
     public function test_delete(): void {
         global $DB;
@@ -180,9 +190,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
 
     /**
      * Tests that the factory resolves the correct per-backend instance class.
-     *
-     * @covers \local_ai_manager\local\vecstore_factory::get_new_instance
-     * @covers \local_ai_manager\local\vecstore_factory::get_vecstore_instance_by_id
      */
     public function test_factory_resolves_backend_class(): void {
         $this->resetAfterTest();
@@ -201,8 +208,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
     /**
      * Tests that the Postgres backend stores the endpoint, user name and password in the shared fields and builds the
      * connection string from them.
-     *
-     * @covers \aivecstore_postgres\instance::get_connection_string
      */
     public function test_postgres_connection_settings(): void {
         $this->resetAfterTest();
@@ -232,8 +237,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
 
     /**
      * Tests that the Postgres backend requires encryption unless insecure connections are allowed.
-     *
-     * @covers \aivecstore_postgres\instance::get_connection_string
      */
     public function test_postgres_requires_ssl_by_default(): void {
         $this->resetAfterTest();
@@ -243,8 +246,10 @@ final class base_vecstore_instance_test extends \advanced_testcase {
         $instance = new \aivecstore_postgres\instance();
         $instance->set_endpoint('postgresql://db.example.com/vectors');
         $instance->set_username('moodle');
-        $this->assertSame("host='db.example.com' port='5432' dbname='vectors' user='moodle' sslmode='require'",
-            $instance->get_connection_string());
+        $this->assertSame(
+            "host='db.example.com' port='5432' dbname='vectors' user='moodle' sslmode='require'",
+            $instance->get_connection_string()
+        );
 
         $instance->set_endpoint('postgresql://db.example.com/vectors?sslmode=disable');
         try {
@@ -255,16 +260,16 @@ final class base_vecstore_instance_test extends \advanced_testcase {
         }
 
         set_config('allowinsecurevecstore', 1, 'local_ai_manager');
-        $this->assertSame("host='db.example.com' port='5432' dbname='vectors' user='moodle' sslmode='disable'",
-            $instance->get_connection_string());
+        $this->assertSame(
+            "host='db.example.com' port='5432' dbname='vectors' user='moodle' sslmode='disable'",
+            $instance->get_connection_string()
+        );
         $instance->set_endpoint('postgresql://db.example.com/vectors');
         $this->assertSame("host='db.example.com' port='5432' dbname='vectors' user='moodle'", $instance->get_connection_string());
     }
 
     /**
      * Tests that the schema of the Postgres endpoint is optional and not part of the connection string.
-     *
-     * @covers \aivecstore_postgres\instance::get_schema
      */
     public function test_postgres_schema(): void {
         $this->resetAfterTest();
@@ -275,8 +280,10 @@ final class base_vecstore_instance_test extends \advanced_testcase {
         $instance->set_username('moodle');
         $instance->set_endpoint('postgresql://db.example.com/vectors?sslmode=require&schema=vecstore_intdev');
         $this->assertSame('vecstore_intdev', $instance->get_schema());
-        $this->assertSame("host='db.example.com' port='5432' dbname='vectors' user='moodle' sslmode='require'",
-            $instance->get_connection_string());
+        $this->assertSame(
+            "host='db.example.com' port='5432' dbname='vectors' user='moodle' sslmode='require'",
+            $instance->get_connection_string()
+        );
 
         $instance->set_endpoint('postgresql://db.example.com/vectors?schema=');
         $this->assertNull($instance->get_schema());
@@ -287,11 +294,10 @@ final class base_vecstore_instance_test extends \advanced_testcase {
     /**
      * Tests the validation of the Postgres endpoint.
      *
-     * @dataProvider postgres_endpoint_provider
-     * @covers \aivecstore_postgres\instance::validate_endpoint
      * @param string $endpoint the endpoint to validate
      * @param bool $valid whether the endpoint is expected to be accepted
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('postgres_endpoint_provider')]
     public function test_postgres_validate_endpoint(string $endpoint, bool $valid): void {
         $this->resetAfterTest();
         set_config('curlsecurityblockedhosts', '');
@@ -324,8 +330,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
 
     /**
      * Tests that the Postgres backend requires an endpoint and a user name.
-     *
-     * @covers \aivecstore_postgres\instance::extend_validation
      */
     public function test_postgres_validation_requires_endpoint_and_username(): void {
         $this->resetAfterTest();
@@ -356,10 +360,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
 
     /**
      * Tests the resolving of the primary vector store of a tenant: none, explicit selection and deletion.
-     *
-     * @covers \local_ai_manager\local\vecstore_factory::find_primary_instance
-     * @covers \local_ai_manager\local\vecstore_factory::get_primary_instance
-     * @covers \local_ai_manager\local\vecstore_factory::set_primary
      */
     public function test_primary_selection(): void {
         $this->resetAfterTest();
@@ -395,10 +395,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
 
     /**
      * Tests that global vector stores are available for all tenants and can be their primary vector store.
-     *
-     * @covers \local_ai_manager\base_vecstore_instance::get_all_instances
-     * @covers \local_ai_manager\base_vecstore_instance::delete
-     * @covers \local_ai_manager\local\vecstore_factory::find_primary_instance
      */
     public function test_global_instances(): void {
         $this->resetAfterTest();

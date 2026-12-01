@@ -141,19 +141,21 @@ class base_vecstore_instance {
         global $DB;
 
         if ($allinstances) {
-            $records = $DB->get_records('local_ai_manager_vecstore', null, 'id', 'id');
+            $records = $DB->get_records('local_ai_manager_vecstore', null, 'id', 'id, vecstore');
         } else {
             $records = $DB->get_records_select(
                 'local_ai_manager_vecstore',
                 'tenant = :tenant OR isglobal = 1',
                 ['tenant' => \core\di::get(tenant_factory::class)->get()->get_identifier()],
                 'id',
-                'id'
+                'id, vecstore'
             );
         }
         $instances = [];
         foreach ($records as $record) {
-            $instances[] = new self($record->id);
+            // Instances of the subplugin class, the drivers and the forms rely on their backend specific overrides.
+            $instanceclassname = '\\aivecstore_' . $record->vecstore . '\\instance';
+            $instances[] = new $instanceclassname($record->id);
         }
         return $instances;
     }
