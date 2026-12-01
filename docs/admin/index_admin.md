@@ -60,7 +60,8 @@ On this page, admins with capability `local/ai_manager:managemodels` can:
 - mark models as deprecated,
 - assign/unassign connectors,
 - define model capabilities (`textgeneration`, `vision`, `imggen`, `tts`, `stt`),
-- configure temperature support and ranges.
+- configure temperature support and ranges,
+- set the minimum similarity of embedding models: the minimum cosine similarity a match of a similarity search must have to be relevant (the scale depends on the model; empirical values are shipped in `models.json`, empty means no filtering).
 
 Model data is stored in `local_ai_manager_model` and `local_ai_manager_model_connector`.
 

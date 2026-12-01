@@ -440,12 +440,18 @@ function xmldb_local_ai_manager_upgrade($oldversion) {
             $dbman->add_field($table, $field);
         }
 
-        // Import the embedding models, which need the embedding field.
+        // Add the minimum similarity of relevant matches of embedding models to the model table.
+        $field = new xmldb_field('minsimilarity', XMLDB_TYPE_NUMBER, '4, 3', null, null, null, null, 'embedding');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Import the embedding models, which need the embedding and minsimilarity fields.
         \local_ai_manager\local\utils::import_models_from_json();
 
         // The import skips existing models: BAAI/bge-m3 has been imported before with wrong flags (text generation,
         // deprecated, temperature), and when upgrading from versions before 2026113001 the previous step has already
-        // imported all embedding models without the embedding field.
+        // imported all embedding models without the embedding and minsimilarity fields.
         $models = json_decode(file_get_contents($CFG->dirroot . '/local/ai_manager/db/models.json'), true,
             flags: JSON_THROW_ON_ERROR);
         foreach ($models as $model) {
@@ -454,11 +460,14 @@ function xmldb_local_ai_manager_upgrade($oldversion) {
             }
             $DB->execute(
                 "UPDATE {local_ai_manager_model}
-                    SET embedding = 1, textgeneration = :textgeneration, deprecated = :deprecated, temperature = NULL
+                    SET embedding = 1, textgeneration = :textgeneration, deprecated = :deprecated, temperature = NULL,
+                        minsimilarity = :minsimilarity
                   WHERE name = :name",
                 [
                     'textgeneration' => (int) ($model['textgeneration'] ?? 1),
                     'deprecated' => (int) ($model['deprecated'] ?? 0),
+                    // Not every embedding model has a known minimum similarity.
+                    'minsimilarity' => $model['minsimilarity'] ?? null,
                     'name' => $model['name'],
                 ],
             );

@@ -641,6 +641,7 @@
         "tts": 0,
         "stt": 0,
         "embedding": 1,
+        "minsimilarity": 0.4,
         "connectors": [
             "openaiembedding"
         ]
@@ -656,6 +657,7 @@
         "tts": 0,
         "stt": 0,
         "embedding": 1,
+        "minsimilarity": 0.4,
         "connectors": [
             "openaiembedding"
         ]
@@ -671,6 +673,7 @@
         "tts": 0,
         "stt": 0,
         "embedding": 1,
+        "minsimilarity": 0.4,
         "deprecated": 1,
         "connectors": [
             "openaiembedding"
@@ -1735,6 +1738,7 @@
         "tts": 0,
         "stt": 0,
         "embedding": 1,
+        "minsimilarity": 0.48,
         "connectors": [
             "telli"
         ]
