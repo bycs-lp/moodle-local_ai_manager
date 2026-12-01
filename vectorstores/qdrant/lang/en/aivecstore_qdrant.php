@@ -24,5 +24,7 @@
  */
 
 $string['pluginname'] = 'Qdrant';
-$string['privacy:metadata'] = 'The local ai_manager vector store subplugin "Qdrant" does not store any personal data in Moodle itself.';
-
+$string['privacy:metadata:qdrant'] = 'Text content of other plugins (e.g. course contents to be searched with AI) is sent to the configured Qdrant server and stored there together with its embedding vector. The stored content is not linked to users.';
+$string['privacy:metadata:qdrant:content'] = 'The text content (excerpt of a document), which may contain personal data.';
+$string['privacy:metadata:qdrant:documentid'] = 'The id of the document the excerpt belongs to.';
+$string['privacy:metadata:qdrant:metadata'] = 'Additional technical data of the excerpt defined by the calling plugin, e.g. the position of the excerpt in the document.';
