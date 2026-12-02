@@ -132,6 +132,29 @@ class local_ai_manager_generator extends component_generator_base {
     }
 
     /**
+     * Create and store a vector store instance.
+     *
+     * @param array $record the instance data if you want to override any defaults. Supported keys: 'vecstore', 'name',
+     *  'tenant' and 'isglobal'.
+     * @return \local_ai_manager\base_vecstore_instance the stored instance object of the backend
+     */
+    public function create_vecstore_instance(array $record = []): \local_ai_manager\base_vecstore_instance {
+        $default = [
+            'vecstore' => 'qdrant',
+            'name' => 'Test vector store',
+            'tenant' => \core\di::get(\local_ai_manager\local\tenant_factory::class)->get()->get_identifier(),
+            'isglobal' => false,
+        ];
+        $data = array_merge($default, $record);
+        $instance = \core\di::get(\local_ai_manager\local\vecstore_factory::class)->get_new_instance($data['vecstore']);
+        $instance->set_name($data['name']);
+        $instance->set_tenant($data['tenant']);
+        $instance->set_global($data['isglobal']);
+        $instance->store();
+        return $instance;
+    }
+
+    /**
      * Sets a config value of a tenant.
      *
      * @param array $record the config data with the keys 'tenant' (tenant identifier), 'configkey' and 'value'

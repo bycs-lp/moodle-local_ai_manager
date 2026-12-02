@@ -17,7 +17,6 @@
 namespace local_ai_manager;
 
 use local_ai_manager\local\tenant;
-use local_ai_manager\local\tenant_factory;
 use local_ai_manager\local\vecstore_factory;
 use local_ai_manager\plugininfo\aivecstore;
 use stdClass;
@@ -27,7 +26,9 @@ use stdClass;
  *
  * This is the per-tenant configuration of a vector store backend (the connection details a tenant
  * adds for a Qdrant, PostgreSQL/pgvector, etc. instance). It mirrors {@see base_instance} which serves
- * the same role for AI tool connectors. The actual backend operations live in {@see base_vecstore}.
+ * the same role for AI tool connectors, including the form handling. The actual backend operations live in
+ * {@see base_vecstore}. Loading the instances and the rules about global and primary vector stores are part of
+ * {@see vecstore_factory}.
  *
  * @package    local_ai_manager
  * @copyright  2026 Exputo Inc.
@@ -121,43 +122,11 @@ class base_vecstore_instance {
             $record->id = $this->id;
             $DB->update_record('local_ai_manager_vecstore', $record);
             // An instance which is not global anymore cannot be the primary vector store of all tenants.
-            if (!$this->isglobal && $this->is_global_primary()) {
+            if (!$this->isglobal && \core\di::get(vecstore_factory::class)->is_global_primary($this)) {
                 unset_config(vecstore_factory::CONFIG_GLOBAL_PRIMARY, 'local_ai_manager');
             }
         }
         $this->record = $record;
-    }
-
-    /**
-     * Returns all vector store instance objects available for the current tenant.
-     *
-     * The vector store instances available for a tenant are its own instances and the global ones.
-     *
-     * @param bool $allinstances true if all instances should be returned, by default only the instances available for the current
-     *  tenant are returned
-     * @return array array of instance objects
-     */
-    public static function get_all_instances(bool $allinstances = false): array {
-        global $DB;
-
-        if ($allinstances) {
-            $records = $DB->get_records('local_ai_manager_vecstore', null, 'id', 'id, vecstore');
-        } else {
-            $records = $DB->get_records_select(
-                'local_ai_manager_vecstore',
-                'tenant = :tenant OR isglobal = 1',
-                ['tenant' => \core\di::get(tenant_factory::class)->get()->get_identifier()],
-                'id',
-                'id, vecstore'
-            );
-        }
-        $instances = [];
-        foreach ($records as $record) {
-            // Instances of the subplugin class, the drivers and the forms rely on their backend specific overrides.
-            $instanceclassname = '\\aivecstore_' . $record->vecstore . '\\instance';
-            $instances[] = new $instanceclassname($record->id);
-        }
-        return $instances;
     }
 
     /**
@@ -232,16 +201,6 @@ class base_vecstore_instance {
      */
     public function set_global(bool $isglobal): void {
         $this->isglobal = $isglobal;
-    }
-
-    /**
-     * Returns if the instance is set as primary vector store of all tenants.
-     *
-     * @return bool true if the instance is the global primary vector store, no matter if its backend is enabled
-     */
-    public function is_global_primary(): bool {
-        // Instances not stored yet have the id 0, which is also the value of the unset config.
-        return $this->id !== 0 && (int) get_config('local_ai_manager', vecstore_factory::CONFIG_GLOBAL_PRIMARY) === $this->id;
     }
 
     /**
@@ -450,7 +409,7 @@ class base_vecstore_instance {
                 get_string('vecstoreglobaldesc', 'local_ai_manager')
             );
             $mform->setType('isglobal', PARAM_BOOL);
-            if ($this->is_global_primary()) {
+            if (\core\di::get(vecstore_factory::class)->is_global_primary($this)) {
                 $mform->addElement(
                     'static',
                     'isglobalprimarydesc',
@@ -608,7 +567,7 @@ class base_vecstore_instance {
             }
         }
         // Remove this instance as primary vector store of all tenants, global instances can be the primary one of many tenants.
-        if ($this->is_global_primary()) {
+        if (\core\di::get(vecstore_factory::class)->is_global_primary($this)) {
             unset_config(vecstore_factory::CONFIG_GLOBAL_PRIMARY, 'local_ai_manager');
         }
         $DB->delete_records(

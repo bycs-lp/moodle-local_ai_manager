@@ -23,7 +23,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-use local_ai_manager\base_vecstore_instance;
 use local_ai_manager\local\tenant_factory;
 use local_ai_manager\local\vecstore_factory;
 
@@ -41,17 +40,13 @@ $tenant = \core\di::get(tenant_factory::class)->get();
 $returnurl = new moodle_url('/local/ai_manager/tenant_config.php', ['tenant' => $tenant->get_identifier()]);
 
 // Only the enabled vector stores available for the tenant (own and global ones) can become its primary vector store.
-$instances = array_filter(
-    base_vecstore_instance::get_all_instances(),
-    fn(base_vecstore_instance $instance) => $instance->get_id() === $id && $instance->is_enabled()
-);
-if (empty($instances)) {
+$factory = \core\di::get(vecstore_factory::class);
+$instance = $factory->find_available_instance($id);
+if ($instance === null || !$instance->is_enabled()) {
     throw new moodle_exception('exception_editinstancedenied', 'local_ai_manager');
 }
-$instance = reset($instances);
 
 // Sources already indexed in the previous primary vector store stay there, so there is nothing to confirm for a tenant.
-$factory = \core\di::get(vecstore_factory::class);
 if ($instance->is_global() && has_capability('local/ai_manager:manageglobalvecstores', context_system::instance())) {
     // A global vector store set as primary by a site administrator is forced as primary vector store of all tenants, the
     // confirmation modal of the button on the tenant config page explains the consequences.

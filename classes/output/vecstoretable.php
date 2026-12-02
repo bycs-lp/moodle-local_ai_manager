@@ -17,7 +17,6 @@
 namespace local_ai_manager\output;
 
 use html_writer;
-use local_ai_manager\base_vecstore_instance;
 use local_ai_manager\local\access_manager;
 use local_ai_manager\local\tenant_factory;
 use local_ai_manager\local\vecstore_factory;
@@ -60,7 +59,7 @@ class vecstoretable implements renderable, templatable {
         $globalprimary = $factory->find_global_primary_instance();
         $canmanageglobal = has_capability('local/ai_manager:manageglobalvecstores', \context_system::instance());
 
-        $instances = base_vecstore_instance::get_all_instances();
+        $instances = $factory->get_available_instances();
         $vecstores = [];
         foreach ($instances as $instance) {
             $isprimary = $instance->get_id() === $primaryid;

@@ -25,7 +25,7 @@ use local_ai_manager\hook\vecstore_usage;
  * Factory for creating/retrieving vector store instance objects.
  *
  * Mirrors {@see connector_factory} for the aivecstore subplugin type: it resolves the per-backend
- * instance class ('\aivecstore_<name>\instance') by naming convention.
+ * instance class ('\aivecstore_<name>\instance') by naming convention. All loading of vector store instances lives here.
  *
  * @package    local_ai_manager
  * @copyright  2026 Exputo Inc.
@@ -47,9 +47,48 @@ class vecstore_factory {
      */
     public function get_vecstore_instance_by_id(int $id): base_vecstore_instance {
         global $DB;
-        $instancerecord = $DB->get_record('local_ai_manager_vecstore', ['id' => $id], '*', MUST_EXIST);
-        $instanceclassname = '\\aivecstore_' . $instancerecord->vecstore . '\\instance';
-        return new $instanceclassname($id);
+        $vecstore = $DB->get_field('local_ai_manager_vecstore', 'vecstore', ['id' => $id], MUST_EXIST);
+        return $this->create_instance($vecstore, $id);
+    }
+
+    /**
+     * Returns all vector store instances available for the current tenant.
+     *
+     * The vector store instances available for a tenant are its own instances and the global ones.
+     *
+     * @return base_vecstore_instance[] the instances of the backends, ordered by id
+     */
+    public function get_available_instances(): array {
+        global $DB;
+        $records = $DB->get_records_select(
+            'local_ai_manager_vecstore',
+            'tenant = :tenant OR isglobal = 1',
+            ['tenant' => \core\di::get(tenant_factory::class)->get()->get_identifier()],
+            'id',
+            'id, vecstore'
+        );
+        return array_values(array_map(
+            fn(\stdClass $record): base_vecstore_instance => $this->create_instance($record->vecstore, (int) $record->id),
+            $records
+        ));
+    }
+
+    /**
+     * Returns a vector store instance if it is available for the current tenant.
+     *
+     * @param int $id the vector store instance id
+     * @return ?base_vecstore_instance the instance, null if it does not exist or is neither an own nor a global instance of the
+     *  current tenant
+     */
+    public function find_available_instance(int $id): ?base_vecstore_instance {
+        global $DB;
+        $vecstore = $DB->get_field_select(
+            'local_ai_manager_vecstore',
+            'vecstore',
+            'id = :id AND (tenant = :tenant OR isglobal = 1)',
+            ['id' => $id, 'tenant' => \core\di::get(tenant_factory::class)->get()->get_identifier()]
+        );
+        return $vecstore === false ? null : $this->create_instance($vecstore, $id);
     }
 
     /**
@@ -59,10 +98,24 @@ class vecstore_factory {
      * @return base_vecstore_instance a new vector store instance object
      */
     public function get_new_instance(string $vecstorename): base_vecstore_instance {
-        $instanceclassname = '\\aivecstore_' . $vecstorename . '\\instance';
-        $instance = new $instanceclassname();
+        $instance = $this->create_instance($vecstorename);
         $instance->set_vecstore($vecstorename);
         return $instance;
+    }
+
+    /**
+     * Creates the instance object of a vector store backend.
+     *
+     * The drivers and the edit form rely on the backend specific overrides, so always the instance class of the backend is
+     * used.
+     *
+     * @param string $vecstorename the name of the vector store backend (aivecstore subplugin name)
+     * @param int $id the id of the instance, 0 for a new instance
+     * @return base_vecstore_instance the instance object of the backend
+     */
+    private function create_instance(string $vecstorename, int $id = 0): base_vecstore_instance {
+        $instanceclassname = '\\aivecstore_' . $vecstorename . '\\instance';
+        return new $instanceclassname($id);
     }
 
     /**
@@ -131,12 +184,9 @@ class vecstore_factory {
             return $globalprimary;
         }
         $primaryid = (int) \core\di::get(config_manager::class)->get_config(self::CONFIG_PRIMARY);
-        foreach (base_vecstore_instance::get_all_instances() as $instance) {
-            if ($instance->get_id() === $primaryid) {
-                return $instance->is_enabled() ? $instance : null;
-            }
-        }
-        return null;
+        // The config entry of the tenant only counts if the instance is (still) available for the tenant.
+        $instance = $this->find_available_instance($primaryid);
+        return $instance !== null && $instance->is_enabled() ? $instance : null;
     }
 
     /**
@@ -197,6 +247,18 @@ class vecstore_factory {
         $DB->delete_records('local_ai_manager_config', ['configkey' => self::CONFIG_PRIMARY]);
         // Also reloads the config of the current tenant cached in the config manager.
         \core\di::get(config_manager::class)->unset_config(self::CONFIG_PRIMARY);
+    }
+
+    /**
+     * Returns if the instance is set as primary vector store of all tenants.
+     *
+     * @param base_vecstore_instance $instance the vector store instance
+     * @return bool true if the instance is the global primary vector store, no matter if its backend is enabled
+     */
+    public function is_global_primary(base_vecstore_instance $instance): bool {
+        // Instances not stored yet have the id 0, which is also the value of the unset config.
+        return $instance->get_id() !== 0
+            && (int) get_config('local_ai_manager', self::CONFIG_GLOBAL_PRIMARY) === $instance->get_id();
     }
 
     /**

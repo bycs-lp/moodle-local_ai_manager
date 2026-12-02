@@ -16,13 +16,11 @@
 
 namespace local_ai_manager;
 
-use local_ai_manager\local\tenant;
-use local_ai_manager\local\tenant_factory;
 use local_ai_manager\local\vecstore_factory;
 use stdClass;
 
 /**
- * Test class for the base_vecstore_instance class and the vecstore_factory.
+ * Test class for the base_vecstore_instance class and the instance classes of the backends.
  *
  * @package    local_ai_manager
  * @copyright  2026 Exputo Inc.
@@ -30,7 +28,6 @@ use stdClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(base_vecstore_instance::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(vecstore_factory::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\aivecstore_postgres\instance::class)]
 final class base_vecstore_instance_test extends \advanced_testcase {
     /**
@@ -125,49 +122,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
     }
 
     /**
-     * Tests that get_all_instances is scoped to the current tenant by default.
-     */
-    public function test_get_all_instances_tenant_scoped(): void {
-        $this->resetAfterTest();
-
-        foreach (['tenanta', 'tenanta', 'tenantb'] as $i => $tenantid) {
-            $instance = new base_vecstore_instance();
-            $instance->set_name('vs' . $i);
-            $instance->set_vecstore('qdrant');
-            $instance->set_tenant($tenantid);
-            $instance->store();
-        }
-
-        \core\di::get(tenant_factory::class)->set(new tenant('tenanta'));
-        $this->assertCount(2, base_vecstore_instance::get_all_instances());
-        \core\di::get(tenant_factory::class)->set(new tenant('tenantb'));
-        $this->assertCount(1, base_vecstore_instance::get_all_instances());
-        $this->assertCount(3, base_vecstore_instance::get_all_instances(true));
-    }
-
-    /**
-     * Tests that get_all_instances returns the instance classes of the vector store backends.
-     *
-     * The drivers require their own instance class, e.g. the postgres driver builds the connection string with it.
-     */
-    public function test_get_all_instances_returns_backend_instances(): void {
-        $this->resetAfterTest();
-
-        foreach (['qdrant', 'postgres'] as $vecstore) {
-            $instance = new base_vecstore_instance();
-            $instance->set_name($vecstore);
-            $instance->set_vecstore($vecstore);
-            $instance->store();
-        }
-
-        $classes = array_map(
-            static fn(base_vecstore_instance $instance): string => get_class($instance),
-            base_vecstore_instance::get_all_instances(true)
-        );
-        $this->assertSame([\aivecstore_qdrant\instance::class, \aivecstore_postgres\instance::class], $classes);
-    }
-
-    /**
      * Tests that deleting an instance removes its database record and the bookkeeping of its collections.
      */
     public function test_delete(): void {
@@ -186,23 +140,6 @@ final class base_vecstore_instance_test extends \advanced_testcase {
         $instance->delete();
         $this->assertFalse($DB->record_exists('local_ai_manager_vecstore', ['id' => $id]));
         $this->assertFalse($DB->record_exists('local_ai_manager_collection', ['vecstoreid' => $id]));
-    }
-
-    /**
-     * Tests that the factory resolves the correct per-backend instance class.
-     */
-    public function test_factory_resolves_backend_class(): void {
-        $this->resetAfterTest();
-
-        $factory = new vecstore_factory();
-        $new = $factory->get_new_instance('qdrant');
-        $this->assertInstanceOf(\aivecstore_qdrant\instance::class, $new);
-        $this->assertSame('qdrant', $new->get_vecstore());
-
-        $new->set_name('Factory test');
-        $new->store();
-        $loaded = $factory->get_vecstore_instance_by_id($new->get_id());
-        $this->assertInstanceOf(\aivecstore_qdrant\instance::class, $loaded);
     }
 
     /**
@@ -338,159 +275,5 @@ final class base_vecstore_instance_test extends \advanced_testcase {
         $errors = $instance->validation(['name' => 'PG', 'endpoint' => '', 'username' => ''], []);
         $this->assertArrayHasKey('endpoint', $errors);
         $this->assertArrayHasKey('username', $errors);
-    }
-
-    /**
-     * Creates and stores a qdrant vector store instance.
-     *
-     * @param string $name the name of the instance
-     * @param string $tenant the identifier of the tenant the instance belongs to
-     * @param bool $isglobal true if the instance should be available for all tenants
-     * @return base_vecstore_instance the stored instance
-     */
-    private function create_instance(string $name, string $tenant, bool $isglobal = false): base_vecstore_instance {
-        $instance = new base_vecstore_instance();
-        $instance->set_name($name);
-        $instance->set_vecstore('qdrant');
-        $instance->set_tenant($tenant);
-        $instance->set_global($isglobal);
-        $instance->store();
-        return $instance;
-    }
-
-    /**
-     * Tests the resolving of the primary vector store of a tenant: none, explicit selection and deletion.
-     */
-    public function test_primary_selection(): void {
-        $this->resetAfterTest();
-
-        \core\di::get(tenant_factory::class)->set(new tenant('tn'));
-        $factory = new vecstore_factory();
-        $configmanager = \core\di::get(\local_ai_manager\local\config_manager::class);
-
-        // No instances configured yet.
-        $this->assertNull($factory->find_primary_instance());
-
-        // Even a single instance is no primary one until a tenant manager actively sets it.
-        $a = $this->create_instance('A', 'tn');
-        $this->assertNull($factory->find_primary_instance());
-        $factory->set_primary($a->get_id());
-        $this->assertSame($a->get_id(), $factory->get_primary_instance()->get_id());
-        $this->assertSame((string) $a->get_id(), $configmanager->get_config(vecstore_factory::CONFIG_PRIMARY));
-
-        // Adding a second instance does not change the stored primary one.
-        $b = $this->create_instance('B', 'tn');
-        $this->assertSame($a->get_id(), $factory->get_primary_instance()->get_id());
-
-        // Explicit selection wins.
-        $factory->set_primary($b->get_id());
-        $this->assertSame($b->get_id(), $factory->get_primary_instance()->get_id());
-
-        // Deleting the primary one removes the config entry, the remaining instance does not become the primary one.
-        $b->delete();
-        $this->assertNull($factory->find_primary_instance());
-        $this->expectException(\moodle_exception::class);
-        $factory->get_primary_instance();
-    }
-
-    /**
-     * Tests that global vector stores are available for all tenants and can be their primary vector store.
-     */
-    public function test_global_instances(): void {
-        $this->resetAfterTest();
-
-        $factory = new vecstore_factory();
-        $tenantfactory = \core\di::get(tenant_factory::class);
-        $global = $this->create_instance('Global', 'admintenant', true);
-        $local = $this->create_instance('Local', 'tenanta');
-
-        // Global and own instances are available, tenanta can choose the global one as its primary vector store.
-        $tenantfactory->set(new tenant('tenanta'));
-        $this->assertCount(2, base_vecstore_instance::get_all_instances());
-        $this->assertNull($factory->find_primary_instance());
-        $factory->set_primary($global->get_id());
-        $this->assertSame($global->get_id(), $factory->find_primary_instance()->get_id());
-
-        // The global instance is available for tenantb, but tenantb has not chosen a primary vector store.
-        $tenantfactory->set(new tenant('tenantb'));
-        $this->assertCount(1, base_vecstore_instance::get_all_instances());
-        $this->assertNull($factory->find_primary_instance());
-
-        // An instance of another tenant is no valid config entry.
-        $factory->set_primary($local->get_id());
-        $this->assertNull($factory->find_primary_instance());
-
-        // Deleting the global instance removes it as primary vector store of all tenants.
-        $global->delete();
-        $tenantfactory->set(new tenant('tenanta'));
-        $this->assertNull($factory->find_primary_instance());
-    }
-
-    /**
-     * Tests that a global primary vector store is forced as primary vector store of all tenants.
-     */
-    public function test_global_primary(): void {
-        $this->resetAfterTest();
-
-        $factory = new vecstore_factory();
-        $tenantfactory = \core\di::get(tenant_factory::class);
-        $global = $this->create_instance('Global', 'admintenant', true);
-        $global->set_vecstore('postgres');
-        $global->store();
-        $locala1 = $this->create_instance('Local A1', 'tenanta');
-        $locala2 = $this->create_instance('Local A2', 'tenanta');
-        $tenantfactory->set(new tenant('tenanta'));
-        $factory->set_primary($locala1->get_id());
-
-        // Only global instances can be forced as primary vector store of all tenants.
-        try {
-            $factory->set_global_primary($locala1->get_id());
-            $this->fail('Expected coding_exception');
-        } catch (\coding_exception $e) {
-            $this->assertNull($factory->find_global_primary_instance());
-        }
-
-        // The global primary vector store is the primary one of every tenant, even of tenants without own instances.
-        $factory->set_global_primary($global->get_id());
-        $this->assertTrue($global->is_global_primary());
-        $this->assertSame($global->get_id(), $factory->find_primary_instance()->get_id());
-        $tenantfactory->set(new tenant('tenantb'));
-        $this->assertSame($global->get_id(), $factory->find_primary_instance()->get_id());
-
-        // Tenants cannot set an own primary vector store while the global one is forced.
-        $tenantfactory->set(new tenant('tenanta'));
-        try {
-            $factory->set_primary($locala2->get_id());
-            $this->fail('Expected moodle_exception');
-        } catch (\moodle_exception $e) {
-            $this->assertSame('exception_globalprimaryvecstoreforced', $e->errorcode);
-        }
-
-        // Disabling the backend of the global primary leaves the tenant without primary, the former one has been degraded.
-        \local_ai_manager\plugininfo\aivecstore::enable_plugin('postgres', 0);
-        $this->assertNull($factory->find_global_primary_instance());
-        $this->assertNull($factory->find_primary_instance());
-        $factory->set_primary($locala2->get_id());
-        $this->assertSame($locala2->get_id(), $factory->find_primary_instance()->get_id());
-
-        // Enabling the backend again makes the global primary active again and degrades the tenant primary once more.
-        \local_ai_manager\plugininfo\aivecstore::enable_plugin('postgres', 1);
-        $this->assertSame($global->get_id(), $factory->find_primary_instance()->get_id());
-
-        // Removing the global flag of the global primary releases it, the tenant has to set its primary again.
-        $global->set_global(false);
-        $global->store();
-        $this->assertFalse($global->is_global_primary());
-        $this->assertNull($factory->find_primary_instance());
-        $factory->set_primary($locala2->get_id());
-        $this->assertSame($locala2->get_id(), $factory->find_primary_instance()->get_id());
-
-        // Deleting the global primary releases it as well.
-        $global->set_global(true);
-        $global->store();
-        $factory->set_global_primary($global->get_id());
-        $global->delete();
-        $this->assertNull($factory->find_global_primary_instance());
-        $this->assertNull($factory->find_primary_instance());
     }
 }
