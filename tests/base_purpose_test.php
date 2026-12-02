@@ -771,26 +771,42 @@ final class base_purpose_test extends \advanced_testcase {
     }
 
     /**
-     * Test that the general option sourceids is available for every purpose and passed on as request option.
+     * Test that options registered via the additional_request_options hook are available for every purpose and passed on as
+     * request options, also if 0.
      */
-    public function test_sourceids_option_is_available(): void {
+    public function test_registered_options_are_available(): void {
+        global $CFG;
+        \core\di::set(
+            \core\hook\manager::class,
+            \core\hook\manager::phpunit_get_instance([
+                'local_ai_manager' => $CFG->dirroot . '/local/ai_manager/tests/fixtures/request_option_hooks.php',
+            ]),
+        );
         $purpose = new base_purpose();
 
-        $this->assertSame(PARAM_SEQUENCE, $purpose->get_available_purpose_options()['sourceids']);
-        $this->assertSame('3,5', $purpose->get_request_options(['sourceids' => '3,5'])['sourceids']);
+        $availableoptions = $purpose->get_available_purpose_options();
+        $this->assertSame(PARAM_SEQUENCE, $availableoptions['ids']);
+        $this->assertSame(PARAM_INT, $availableoptions['limit']);
+        $this->assertSame(
+            ['ids' => '3,5', 'limit' => 0],
+            $purpose->get_request_options(['ids' => '3,5', 'limit' => 0])
+        );
     }
 
     /**
-     * Test that the general retrieval options are available for every purpose and passed on as request options, also if 0.
+     * Test that registering an option already defined by the base purpose via the additional_request_options hook fails.
      */
-    public function test_retrieval_options_are_available(): void {
-        $purpose = new base_purpose();
+    public function test_registered_option_conflicting_with_base_option(): void {
+        global $CFG;
+        \core\di::set(
+            \core\hook\manager::class,
+            \core\hook\manager::phpunit_get_instance([
+                'local_ai_manager' => $CFG->dirroot . '/local/ai_manager/tests/fixtures/conflicting_request_option_hooks.php',
+            ]),
+        );
 
-        $this->assertSame(PARAM_FLOAT, $purpose->get_available_purpose_options()['minsimilarity']);
-        $this->assertSame(PARAM_INT, $purpose->get_available_purpose_options()['maxretrievedchars']);
-        $requestoptions = $purpose->get_request_options(['minsimilarity' => 0.0, 'maxretrievedchars' => 20000]);
-        $this->assertSame(0.0, $requestoptions['minsimilarity']);
-        $this->assertSame(20000, $requestoptions['maxretrievedchars']);
+        $this->expectException(\coding_exception::class);
+        (new base_purpose())->get_available_purpose_options();
     }
 
     /**

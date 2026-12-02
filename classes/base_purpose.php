@@ -38,6 +38,9 @@ class base_purpose {
      */
     const PARAM_ARRAY = 'array';
 
+    /** @var hook\additional_request_options|null The options registered by other plugins, null if not determined yet. */
+    private ?hook\additional_request_options $registeredoptions = null;
+
     /**
      * Returns a localized description of the purpose.
      *
@@ -85,15 +88,8 @@ class base_purpose {
         if (!empty($options['forcenewitemid'])) {
             $newoptions['forcenewitemid'] = $options['forcenewitemid'];
         }
-        if (!empty($options['sourceids'])) {
-            $newoptions['sourceids'] = $options['sourceids'];
-        }
-        // Zero is a valid value of these options.
-        foreach (['minsimilarity', 'maxretrievedchars'] as $key) {
-            if (array_key_exists($key, $options)) {
-                $newoptions[$key] = $options[$key];
-            }
-        }
+        // Options registered by other plugins are passed on unchanged for their listeners, also if empty or 0.
+        $newoptions += array_intersect_key($options, $this->get_registered_options()->get_option_types());
         return $newoptions + $this->get_additional_request_options($options);
     }
 
@@ -177,16 +173,6 @@ class base_purpose {
         $options = [];
         $options['itemid'] = PARAM_INT;
         $options['forcenewitemid'] = PARAM_BOOL;
-        // Comma separated ids of sources selected by the user, evaluated by listeners of the additional_prompt_context hook.
-        $options['sourceids'] = PARAM_SEQUENCE;
-        // Retrieval parameters for the content listeners of the additional_prompt_context hook retrieve from the selected
-        // sources, listeners fall back to their own defaults if not set:
-        // - minsimilarity: the minimum cosine similarity a retrieved excerpt must have to the prompt,
-        // - maxretrievedchars: the maximum number of characters of the retrieved excerpts. This only limits the content
-        // retrieved from the sources, not the whole prompt (prompt, conversation history, system message and other added
-        // contexts are not counted).
-        $options['minsimilarity'] = PARAM_FLOAT;
-        $options['maxretrievedchars'] = PARAM_INT;
         $additionalpurposeoptions = $this->get_additional_purpose_options();
         foreach (array_keys($additionalpurposeoptions) as $purposeoption) {
             if (in_array($purposeoption, $options)) {
@@ -194,7 +180,28 @@ class base_purpose {
                 . 'base class.');
             }
         }
-        return $options + $additionalpurposeoptions;
+        $registeredoptions = $this->get_registered_options()->get_option_types();
+        $conflicts = array_intersect_key($registeredoptions, $options + $additionalpurposeoptions);
+        if (!empty($conflicts)) {
+            throw new \coding_exception('Options registered via the additional_request_options hook must not be defined by '
+                . 'the base class or the purpose ' . $this->get_plugin_name() . ': ' . implode(', ', array_keys($conflicts)));
+        }
+        return $options + $additionalpurposeoptions + $registeredoptions;
+    }
+
+    /**
+     * Returns the options registered by other plugins via the {@see hook\additional_request_options} hook.
+     *
+     * The hook is dispatched only once per purpose object, as the options are needed several times per request.
+     *
+     * @return hook\additional_request_options the hook containing the registered options
+     */
+    private function get_registered_options(): hook\additional_request_options {
+        if ($this->registeredoptions === null) {
+            $this->registeredoptions = new hook\additional_request_options($this);
+            \core\di::get(\core\hook\manager::class)->dispatch($this->registeredoptions);
+        }
+        return $this->registeredoptions;
     }
 
     /**
@@ -213,22 +220,20 @@ class base_purpose {
     }
 
     /**
-     * Validates the general options defined by this base class for all purposes.
+     * Validates the submitted options registered by other plugins via the {@see hook\additional_request_options} hook.
      *
      * Called when creating the {@see request_options} object after the submitted options have been sanitized and before the
      * purpose specific validation in {@see self::validate_purpose_options}. Final, so purposes overriding
      * {@see self::validate_purpose_options} cannot skip it.
      *
      * @param array $options associative array of the sanitized options, keyed by option name
-     * @throws \coding_exception if a general option has a value outside of its domain
+     * @throws \coding_exception if a validator of a registering plugin rejects the value of its option
      */
-    final public function validate_general_options(array $options): void {
-        // The cosine similarity is defined between -1 and 1.
-        if (array_key_exists('minsimilarity', $options) && ($options['minsimilarity'] < -1 || $options['minsimilarity'] > 1)) {
-            throw new \coding_exception('Option minsimilarity must be between -1 and 1');
-        }
-        if (array_key_exists('maxretrievedchars', $options) && $options['maxretrievedchars'] < 1) {
-            throw new \coding_exception('Option maxretrievedchars must be a positive number');
+    final public function validate_registered_options(array $options): void {
+        foreach ($this->get_registered_options()->get_validators() as $name => $validator) {
+            if (array_key_exists($name, $options)) {
+                $validator($options[$name]);
+            }
         }
     }
 
@@ -239,8 +244,8 @@ class base_purpose {
      * {@see request_options::sanitize_options} and BEFORE they are being processed by {@see self::get_additional_request_options}.
      * So at this point only options defined by the purpose are present, their values have been cleaned according to their
      * types and options of type {@see self::PARAM_ARRAY} are guaranteed to be arrays. The purpose can rely on valid options
-     * when processing them. The general options of this base class have already been validated by
-     * {@see self::validate_general_options}. Options added by the purpose itself in {@see self::get_additional_request_options}
+     * when processing them. The options registered by other plugins have already been validated by
+     * {@see self::validate_registered_options}. Options added by the purpose itself in {@see self::get_additional_request_options}
      * are not being validated.
      *
      * Purposes should override this for additional (for example domain specific) validations, especially for validating the

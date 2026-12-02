@@ -29,7 +29,8 @@ use local_ai_manager\request_options;
  * can also add result data, which is stored in the request options under the key 'contextdata' and therefore ends up in the
  * request log, so the calling component can show it next to the response.
  *
- * Input for listeners is passed via the request options, for example the generic option 'sourceids'.
+ * Input for listeners is passed via the request options. Listeners register the options they evaluate via the
+ * {@see additional_request_options} hook.
  *
  * @package    local_ai_manager
  * @copyright  2026 ISB Bayern
