@@ -76,7 +76,9 @@ class vecstore extends base_vecstore {
     }
 
     #[\Override]
-    protected function store_embeddings(string $collection, array $embeddings): vecstore_response {
+    protected function replace_embeddings(string $collection, array $documentids, array $embeddings): vecstore_response {
+        // Qdrant has no transactions: the new points are stored first and the old points are deleted afterwards, so the
+        // old points are kept if storing fails.
         $points = [];
         foreach ($embeddings as $embedding) {
             $vector = json_decode($embedding->get_vector(), true, flags: JSON_THROW_ON_ERROR);
@@ -92,10 +94,27 @@ class vecstore extends base_vecstore {
         if ($response['status'] === 404) {
             throw new collection_not_found_exception();
         }
-        if ($response['status'] === 200) {
-            return vecstore_response::create_from_result();
+        if ($response['status'] !== 200) {
+            return $this->create_error_response($response, get_string('vecstoreerror_storeembeddings', 'local_ai_manager'));
         }
-        return $this->create_error_response($response, get_string('vecstoreerror_storeembeddings', 'local_ai_manager'));
+
+        // If deleting the old points fails, the documents keep old and new points until the next indexing replaces them.
+        $path = '/collections/' . rawurlencode($collection) . '/points/delete?wait=true';
+        $body = [
+            'filter' => [
+                'must' => [
+                    ['key' => vector_record::PAYLOAD_DOCUMENTID, 'match' => ['any' => $documentids]],
+                ],
+                'must_not' => [
+                    ['has_id' => array_column($points, 'id')],
+                ],
+            ],
+        ];
+        $response = $this->request('POST', $path, $body);
+        if ($response['status'] !== 200) {
+            return $this->create_error_response($response, get_string('vecstoreerror_deleteembeddings', 'local_ai_manager'));
+        }
+        return vecstore_response::create_from_result();
     }
 
     #[\Override]

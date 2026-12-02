@@ -192,6 +192,27 @@ final class vecstore_test extends \advanced_testcase {
     }
 
     /**
+     * If replacing the vectors of a document fails, its previous vectors are kept.
+     */
+    public function test_insert_keeps_existing_vectors_on_failure(): void {
+        $this->driver->insert_embeddings(self::MODEL, [
+            new vector_record(json_encode([1.0, 0.0, 0.0, 0.0]), 'old', 200),
+        ]);
+        // The second vector does not fit the dimensionality of the table, so inserting it fails after the deletion.
+        $response = $this->driver->insert_embeddings(self::MODEL, [
+            new vector_record(json_encode([0.0, 1.0, 0.0, 0.0]), 'new', 200),
+            new vector_record(json_encode([0.0, 1.0, 0.0]), 'broken', 200),
+        ]);
+
+        $this->assertSame(500, $response->get_code());
+        $contents = array_map(
+            static fn($vector) => $vector->get_content(),
+            $this->driver->get_document(self::MODEL, 200)->get_queryresponse()->get_matches()
+        );
+        $this->assertSame(['old'], $contents);
+    }
+
+    /**
      * Querying a model without collection returns an empty result, inserting creates the collection.
      */
     public function test_missing_collection_is_created_on_insert(): void {

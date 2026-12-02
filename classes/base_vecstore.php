@@ -125,12 +125,12 @@ abstract class base_vecstore {
     /**
      * Stores a set of embeddings created by the given embedding model.
      *
-     * The embeddings are stored in the collection of the embedding model, which is created if it does not exist yet. Before
-     * inserting, all existing vectors of this collection carrying one of the document ids of the given embeddings are deleted,
-     * so that re-indexing a document replaces its previous vectors instead of accumulating duplicates.
+     * The embeddings are stored in the collection of the embedding model, which is created if it does not exist yet. All
+     * existing vectors of this collection carrying one of the document ids of the given embeddings are replaced, so that
+     * re-indexing a document does not accumulate duplicates. If storing fails, the previous vectors are kept.
      *
      * The embeddings are passed as {@see vector_record} objects. Each vecstore subplugin is responsible for building the
-     * actual store call for its backend from the vector and the payload (see {@see self::store_embeddings()}). The backend
+     * actual store call for its backend from the vector and the payload (see {@see self::replace_embeddings()}). The backend
      * record identifier is generated internally by the subplugin, so callers neither provide nor need to know about it.
      *
      * @param string $model the name of the embedding model which created the embeddings
@@ -154,33 +154,34 @@ abstract class base_vecstore {
         }
         $this->require_matching_dimensions($collectionrecord, $dimensions);
 
-        // Replace semantics: first remove any existing vectors for the affected document ids.
         $documentids = [];
         foreach ($embeddings as $embedding) {
             $documentids[$embedding->get_documentid()] = $embedding->get_documentid();
         }
-        $response = $this->delete_from_collection($collectionrecord->collection, ...array_values($documentids));
-        if ($response->get_code() !== 200) {
-            return $response;
-        }
         return $this->with_existing_collection(
             $collectionrecord->collection,
             $dimensions,
-            fn(): vecstore_response => $this->store_embeddings($collectionrecord->collection, $embeddings)
+            fn(): vecstore_response => $this->replace_embeddings(
+                $collectionrecord->collection,
+                array_values($documentids),
+                $embeddings
+            )
         );
     }
 
     /**
-     * Performs the actual backend insert of the given embeddings into a collection.
+     * Replaces all embeddings of the given documents in a collection by the given embeddings.
      *
-     * Called by {@see self::insert_embeddings()} after existing vectors of the affected documents have been removed.
+     * The replacement has to be atomic as far as the backend allows: if it fails, the previous embeddings of the documents
+     * have to be kept, so retrieval still finds them until the next successful indexing.
      *
      * @param string $collection the backend name of the collection
+     * @param int[] $documentids the document ids whose existing embeddings are replaced
      * @param vector_record[] $embeddings array of vector records to store
      * @return vecstore_response structured response containing operation status and potential error details
      * @throws collection_not_found_exception if the collection does not exist in the backend
      */
-    abstract protected function store_embeddings(string $collection, array $embeddings): vecstore_response;
+    abstract protected function replace_embeddings(string $collection, array $documentids, array $embeddings): vecstore_response;
 
     /**
      * Performs a similarity search among the vectors created by the given embedding model.

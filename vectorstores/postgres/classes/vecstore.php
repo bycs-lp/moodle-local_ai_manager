@@ -123,7 +123,7 @@ class vecstore extends base_vecstore {
     }
 
     #[\Override]
-    protected function store_embeddings(string $collection, array $embeddings): vecstore_response {
+    protected function replace_embeddings(string $collection, array $documentids, array $embeddings): vecstore_response {
         $connection = $this->get_connection();
         if (!$connection) {
             return $this->create_connection_error_response();
@@ -132,10 +132,14 @@ class vecstore extends base_vecstore {
             throw new collection_not_found_exception();
         }
         $table = pg_escape_identifier($connection, $collection);
-        $sql = "INSERT INTO {$table} (id, documentid, embedding, payload) VALUES ($1, $2, $3::vector, $4::jsonb)";
+        $placeholders = array_map(static fn(int $index): string => '$' . ($index + 1), array_keys($documentids));
+        $deletesql = "DELETE FROM {$table} WHERE documentid IN (" . implode(', ', $placeholders) . ')';
+        $insertsql = "INSERT INTO {$table} (id, documentid, embedding, payload) VALUES ($1, $2, $3::vector, $4::jsonb)";
 
-        $success = pg_query($connection, 'BEGIN') !== false;
-        foreach ($embeddings as $embedding) {
+        // Deleting the old and inserting the new vectors in one transaction keeps the old vectors if inserting fails.
+        $success = @pg_query($connection, 'BEGIN') !== false
+            && @pg_query_params($connection, $deletesql, $documentids) !== false;
+        foreach ($success ? $embeddings : [] as $embedding) {
             // The document id has its own column, so it is not duplicated in the payload.
             $payload = $embedding->to_payload();
             unset($payload[vector_record::PAYLOAD_DOCUMENTID]);
@@ -146,17 +150,20 @@ class vecstore extends base_vecstore {
                 $this->normalize_vector_literal($embedding->get_vector()),
                 json_encode($payload),
             ];
-            if (@pg_query_params($connection, $sql, $params) === false) {
+            if (@pg_query_params($connection, $insertsql, $params) === false) {
                 $success = false;
                 break;
             }
         }
-        pg_query($connection, $success ? 'COMMIT' : 'ROLLBACK');
+        $success = $success && @pg_query($connection, 'COMMIT') !== false;
         if (!$success) {
+            // The error has to be read before the rollback resets it.
+            $error = pg_last_error($connection);
+            @pg_query($connection, 'ROLLBACK');
             return $this->create_error_response(
                 500,
                 get_string('vecstoreerror_storeembeddings', 'local_ai_manager'),
-                pg_last_error($connection)
+                $error
             );
         }
         return vecstore_response::create_from_result();

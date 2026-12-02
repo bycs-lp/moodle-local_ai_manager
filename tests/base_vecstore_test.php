@@ -88,6 +88,21 @@ final class base_vecstore_test extends \advanced_testcase {
     }
 
     /**
+     * If replacing the vectors of a document fails, its previous vectors are kept.
+     */
+    public function test_insert_embeddings_keeps_vectors_on_failure(): void {
+        $this->resetAfterTest();
+
+        $vecstore = $this->create_vecstore();
+        $old = $this->create_vector(1, [0.1, 0.2]);
+        $vecstore->insert_embeddings('model-a', [$old]);
+        $vecstore->failreplace = true;
+
+        $this->assertSame(500, $vecstore->insert_embeddings('model-a', [$this->create_vector(1, [0.3, 0.4])])->get_code());
+        $this->assertSame([$old], $vecstore->collections['rag_model_a']['vectors']);
+    }
+
+    /**
      * A query only searches the collection of the given model, a model without collection has no vectors.
      */
     public function test_query_searches_collection_of_model(): void {

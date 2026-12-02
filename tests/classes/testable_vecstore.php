@@ -36,6 +36,9 @@ class testable_vecstore extends base_vecstore {
     /** @var array[] The backend collections: name => ['dimensions' => int, 'vectors' => vector_record[]]. */
     public array $collections = [];
 
+    /** @var bool Whether replacing embeddings fails, to simulate a backend error. */
+    public bool $failreplace = false;
+
     /**
      * Uses the name of the Qdrant backend, because this test double is no real subplugin.
      *
@@ -64,10 +67,14 @@ class testable_vecstore extends base_vecstore {
     }
 
     #[\Override]
-    protected function store_embeddings(string $collection, array $embeddings): vecstore_response {
+    protected function replace_embeddings(string $collection, array $documentids, array $embeddings): vecstore_response {
         if (!isset($this->collections[$collection])) {
             throw new collection_not_found_exception();
         }
+        if ($this->failreplace) {
+            return vecstore_response::create_from_error(500, 'Replacing failed', '');
+        }
+        $this->delete_from_collection($collection, ...$documentids);
         array_push($this->collections[$collection]['vectors'], ...$embeddings);
         return vecstore_response::create_from_result();
     }
