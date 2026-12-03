@@ -48,8 +48,9 @@ class connector extends base_connector {
             throw new \coding_exception('The prompt text must be empty if the option ' . purpose::OPTION_PROMPTTEXTS . ' is set');
         }
         $parameters = [
-            // The API accepts a list of texts as input and returns one embedding per text.
-            'input' => $prompttexts ?? $prompttext,
+            // The input is always sent as a list of texts and the API returns one embedding per text. Some OpenAI compatible
+            // APIs (e.g. Telli) do not accept a single string as input.
+            'input' => $prompttexts ?? [$prompttext],
         ];
         if (!$this->instance->azure_enabled()) {
             // If azure is enabled, the model will be preconfigured in the azure resource, so we do not need to send it.

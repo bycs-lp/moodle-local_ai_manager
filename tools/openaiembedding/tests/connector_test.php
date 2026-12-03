@@ -89,7 +89,7 @@ final class connector_test extends \advanced_testcase {
     public function test_get_prompt_data_without_azure_contains_model(): void {
         $connector = $this->make_connector('', false, 'text-embedding-3-large');
         $data = $connector->get_prompt_data('hello world', $this->createMock(request_options::class));
-        $this->assertEquals('hello world', $data['input']);
+        $this->assertSame(['hello world'], $data['input']);
         $this->assertEquals('text-embedding-3-large', $data['model']);
     }
 
@@ -99,7 +99,7 @@ final class connector_test extends \advanced_testcase {
     public function test_get_prompt_data_with_azure_omits_model(): void {
         $connector = $this->make_connector('', true, 'text-embedding-3-large');
         $data = $connector->get_prompt_data('hello world', $this->createMock(request_options::class));
-        $this->assertEquals('hello world', $data['input']);
+        $this->assertSame(['hello world'], $data['input']);
         $this->assertArrayNotHasKey('model', $data);
     }
 
