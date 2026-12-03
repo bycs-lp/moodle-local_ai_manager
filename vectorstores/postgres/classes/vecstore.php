@@ -452,9 +452,11 @@ class vecstore extends base_vecstore {
         }
         // A new connection per driver: pg_connect() would otherwise share the connection of other drivers with the same
         // connection string, which would be closed for all of them when one driver is destroyed.
+        error_clear_last();
         $connection = @pg_connect($dsn, PGSQL_CONNECT_FORCE_NEW);
         if ($connection === false) {
-            $this->connectionerror = pg_last_error() ?: 'Connection failed.';
+            // Without a connection pg_last_error() throws, the libpq error message is only part of the suppressed warning.
+            $this->connectionerror = error_get_last()['message'] ?? 'Connection failed.';
             $this->connection = false;
             return false;
         }
