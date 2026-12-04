@@ -47,4 +47,3 @@ class host_security_helper extends \core\files\curl_security_helper {
         return $this->allowedips;
     }
 }
-

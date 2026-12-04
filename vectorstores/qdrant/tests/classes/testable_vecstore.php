@@ -33,4 +33,3 @@ class testable_vecstore extends \aivecstore_qdrant\vecstore {
         return $this->response;
     }
 }
-

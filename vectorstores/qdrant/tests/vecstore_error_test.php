@@ -50,4 +50,3 @@ final class vecstore_error_test extends \advanced_testcase {
         $this->assertStringContainsString('Internal detail of the server', $response->get_debuginfo());
     }
 }
-

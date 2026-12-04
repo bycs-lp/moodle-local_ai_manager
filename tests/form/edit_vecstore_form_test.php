@@ -46,4 +46,3 @@ final class edit_vecstore_form_test extends \advanced_testcase {
         $this->assertSame('qdrant', $form->get_data()->vecstore);
     }
 }
-
