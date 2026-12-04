@@ -60,6 +60,12 @@ class model {
     /** @var int Whether the model supports speech-to-text. */
     private int $stt = 0;
 
+    /** @var int Whether the model is an embedding model. */
+    private int $embedding = 0;
+
+    /** @var ?float Embedding models only: minimum cosine similarity of a relevant match, null if unknown. */
+    private ?float $minsimilarity = null;
+
     /** @var ?string Temperature range as "min-max" (e.g. "0.0-1.0"), null if not supported. */
     private ?string $temperature = null;
 
@@ -99,6 +105,9 @@ class model {
         $this->imggen = (int) $record->imggen;
         $this->tts = (int) $record->tts;
         $this->stt = (int) $record->stt;
+        $this->embedding = (int) $record->embedding;
+        // Only embedding models with a known value have a minimum similarity.
+        $this->minsimilarity = $record->minsimilarity === null ? null : (float) $record->minsimilarity;
         $this->temperature = $record->temperature;
         $this->deprecated = (int) $record->deprecated;
     }
@@ -122,6 +131,8 @@ class model {
         $record->imggen = $this->imggen;
         $record->tts = $this->tts;
         $record->stt = $this->stt;
+        $record->embedding = $this->embedding;
+        $record->minsimilarity = $this->minsimilarity;
         $record->temperature = $this->temperature;
         $record->deprecated = $this->deprecated;
         $record->timemodified = $now;
@@ -337,6 +348,52 @@ class model {
      */
     public function set_stt(bool $stt): void {
         $this->stt = (int) $stt;
+    }
+
+    /**
+     * Returns whether the model is an embedding model.
+     *
+     * Embedding models are only available and selectable for the embedding purpose.
+     *
+     * @return bool true if the model is an embedding model
+     */
+    public function supports_embedding(): bool {
+        return (bool) $this->embedding;
+    }
+
+    /**
+     * Sets whether the model is an embedding model.
+     *
+     * @param bool $embedding true if the model is an embedding model
+     */
+    public function set_embedding(bool $embedding): void {
+        $this->embedding = (int) $embedding;
+    }
+
+    /**
+     * Returns the minimum cosine similarity a match of a similarity search must have to be relevant.
+     *
+     * Only meaningful for embedding models. The scale of the cosine similarity depends on the embedding model (unrelated
+     * texts score around 0.2 with some models and around 0.4 with others), so consumers of similarity searches use this
+     * value to drop matches without relation to the query. It is an empirical value, not provided by the model vendor.
+     *
+     * @return ?float the minimum similarity between -1 and 1, null if unknown
+     */
+    public function get_minsimilarity(): ?float {
+        return $this->minsimilarity;
+    }
+
+    /**
+     * Sets the minimum cosine similarity a match of a similarity search must have to be relevant.
+     *
+     * @param ?float $minsimilarity the minimum similarity between -1 and 1, null if unknown
+     * @throws \coding_exception if the value is not between -1 and 1
+     */
+    public function set_minsimilarity(?float $minsimilarity): void {
+        if ($minsimilarity !== null && ($minsimilarity < -1 || $minsimilarity > 1)) {
+            throw new \coding_exception('The minimum similarity must be between -1 and 1.');
+        }
+        $this->minsimilarity = $minsimilarity;
     }
 
     /**

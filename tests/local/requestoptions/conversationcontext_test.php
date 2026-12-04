@@ -76,4 +76,38 @@ final class conversationcontext_test extends \basic_testcase {
             ['sender' => 'ai', 'message' => '<div class="x">Hello</div>'],
         ]);
     }
+
+    /**
+     * Data provider for test_append_to_system_message.
+     *
+     * @return array datasets with the conversation context and the expected result
+     */
+    public static function append_to_system_message_provider(): array {
+        $user = ['sender' => 'user', 'message' => 'Question'];
+        return [
+            'empty_conversation' => [
+                'conversationcontext' => [],
+                'expected' => [['sender' => 'system', 'message' => 'Context']],
+            ],
+            'no_system_message' => [
+                'conversationcontext' => [$user],
+                'expected' => [['sender' => 'system', 'message' => 'Context'], $user],
+            ],
+            'existing_system_message' => [
+                'conversationcontext' => [$user, ['sender' => 'system', 'message' => 'Instructions']],
+                'expected' => [$user, ['sender' => 'system', 'message' => "Instructions\n\nContext"]],
+            ],
+        ];
+    }
+
+    /**
+     * Tests that the text is appended to the existing system message or added as the first system message.
+     *
+     * @param array $conversationcontext the conversation context
+     * @param array $expected the expected conversation context
+     */
+    #[DataProvider('append_to_system_message_provider')]
+    public function test_append_to_system_message(array $conversationcontext, array $expected): void {
+        $this->assertSame($expected, (new conversationcontext())->append_to_system_message($conversationcontext, 'Context'));
+    }
 }
