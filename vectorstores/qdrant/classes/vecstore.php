@@ -221,14 +221,15 @@ class vecstore extends base_vecstore {
     /**
      * Creates a standardized error response from a qdrant request payload.
      *
+     * The error of qdrant is technical and may reveal internals of the server, so it is only part of the debug info.
+     *
      * @param array $response the response array from {@see self::request()}
-     * @param string $fallbackmessage fallback error message when qdrant does not provide one
+     * @param string $errormessage the localized error message shown to the user
      * @return vecstore_response the standardized error response
      */
-    protected function create_error_response(array $response, string $fallbackmessage): vecstore_response {
+    protected function create_error_response(array $response, string $errormessage): vecstore_response {
         // Status 0 means that the qdrant endpoint could not be reached at all.
         $code = $response['status'] > 0 ? $response['status'] : 500;
-        $errormessage = $response['data']['status']['error'] ?? $fallbackmessage;
         return vecstore_response::create_from_error($code, $errormessage, json_encode($response['data'], JSON_THROW_ON_ERROR));
     }
 
