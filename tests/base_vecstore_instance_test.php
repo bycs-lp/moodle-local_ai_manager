@@ -29,6 +29,7 @@ use stdClass;
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(base_vecstore_instance::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\aivecstore_postgres\instance::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\aivecstore_postgres\local\host_security_helper::class)]
 final class base_vecstore_instance_test extends \advanced_testcase {
     /**
      * Tests that a vector store instance can be stored and loaded again from the database.
@@ -226,6 +227,31 @@ final class base_vecstore_instance_test extends \advanced_testcase {
         $this->assertNull($instance->get_schema());
         $instance->set_endpoint('postgresql://db.example.com/vectors');
         $this->assertNull($instance->get_schema());
+    }
+
+    /**
+     * Tests that the Postgres backend applies the blocked hosts of the cURL security settings (but not the allowed ports)
+     * and pins the connection to the checked address of the host.
+     */
+    public function test_postgres_blocked_hosts(): void {
+        $this->resetAfterTest();
+        set_config('curlsecurityblockedhosts', '10.0.0.0/8');
+        set_config('curlsecurityallowedport', "443\n80");
+
+        $instance = new \aivecstore_postgres\instance();
+        $instance->set_username('moodle');
+        $instance->set_endpoint('postgresql://localhost:5432/vectors?sslmode=verify-full');
+        $this->assertSame(
+            "host='localhost' hostaddr='127.0.0.1' port='5432' dbname='vectors' user='moodle' sslmode='verify-full'",
+            $instance->get_connection_string()
+        );
+
+        $blocked = get_string('curlsecurityurlblocked', 'admin');
+        $this->assertSame($blocked, $instance->validate_endpoint('postgresql://10.1.2.3/vectors'));
+        set_config('curlsecurityblockedhosts', '127.0.0.0/8');
+        $this->assertSame($blocked, $instance->validate_endpoint('postgresql://localhost/vectors'));
+        $this->expectException(\moodle_exception::class);
+        $instance->get_connection_string();
     }
 
     /**

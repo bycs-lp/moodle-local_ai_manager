@@ -16,6 +16,7 @@
 
 namespace aivecstore_postgres;
 
+use aivecstore_postgres\local\host_security_helper;
 use local_ai_manager\base_vecstore_instance;
 
 /**
@@ -83,11 +84,9 @@ class instance extends base_vecstore_instance {
         ) {
             return get_string('formvalidation_endpointsslmode', 'aivecstore_postgres');
         }
-        // Apply the Moodle cURL security settings (blocked hosts, allowed ports) like for the HTTP based backends.
-        $host = str_contains($parts['host'], ':') ? '[' . $parts['host'] . ']' : $parts['host'];
-        $helper = new \core\files\curl_security_helper();
-        if ($helper->url_is_blocked('http://' . $host . ':' . $parts['port'] . '/')) {
-            return $helper->get_blocked_url_string();
+        // Apply the blocked hosts of the Moodle cURL security settings like for the HTTP based backends.
+        if ((new host_security_helper())->get_allowed_addresses($parts['host']) === null) {
+            return get_string('curlsecurityurlblocked', 'admin');
         }
         return null;
     }
@@ -97,7 +96,8 @@ class instance extends base_vecstore_instance {
      *
      * The endpoint is validated again, so a connection is never opened with values that would not pass the form validation.
      * If insecure connections are not allowed, an encrypted connection is required even if the endpoint does not
-     * specify an ssl mode.
+     * specify an ssl mode. The connection is pinned to a checked address of the host (hostaddr), libpq still uses the host
+     * name for the verification of the server certificate.
      *
      * @return string the libpq connection string
      * @throws \moodle_exception if the endpoint must not be used
@@ -112,9 +112,21 @@ class instance extends base_vecstore_instance {
         if ($parts['sslmode'] === null && !$this->is_insecure_allowed()) {
             $parts['sslmode'] = 'require';
         }
+        // The host is resolved again, it may resolve to another address than during the validation.
+        $addresses = (new host_security_helper())->get_allowed_addresses($parts['host']);
+        if ($addresses === null) {
+            throw new \moodle_exception(
+                'connectionrefused',
+                'aivecstore_postgres',
+                '',
+                get_string('curlsecurityurlblocked', 'admin')
+            );
+        }
 
         $values = [
             'host' => $parts['host'],
+            // Nothing to pin if the host is an IP address or no IP addresses are blocked.
+            'hostaddr' => $addresses[0] ?? null,
             'port' => $parts['port'],
             'dbname' => $parts['dbname'],
             'user' => $this->get_username(),
