@@ -421,8 +421,10 @@ class base_vecstore_instance {
 
         $vecstore = $customdata['vecstore'];
         $vecstorecomponentname = 'aivecstore_' . $vecstore;
-        $mform->addElement('hidden', 'vecstore', $vecstore);
-        $mform->setType('vecstore', PARAM_TEXT);
+        $mform->addElement('hidden', 'vecstore');
+        $mform->setType('vecstore', PARAM_PLUGIN);
+        // Constant instead of default, so a manipulated request cannot change the backend of the instance.
+        $mform->setConstant('vecstore', $vecstore);
         $mform->addElement(
             'static',
             'vecstoredisplayname',
