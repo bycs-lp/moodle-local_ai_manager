@@ -25,7 +25,6 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-/** @var admin_settingpage $settings Settings page created by the vector store plugin loader. */
 // Same defaults as the core setting curlsecurityblockedhosts: common internal network and cloud provider hosts.
 $settings->add(new admin_setting_configmixedhostiplist(
     'aivecstore_postgres/blockedhosts',
@@ -42,6 +41,3 @@ $settings->add(new admin_setting_configmixedhostiplist(
         '0000::1',
     ]),
 ));
-
-
-
