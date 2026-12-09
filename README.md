@@ -92,6 +92,20 @@ Alternatively, you can run
 
 to complete the installation from the command line.
 
+## Credits ##
+
+Many thanks to the following people, who contributed to the AI sources (RAG) in different roles at MoodleMoot DACH
+2026 and partly already before:
+
+- Anja Astafiev
+- Michael Hughes
+- Julia Lee
+- Paola Maneggia
+- David Pesce
+
+Special thanks to Michael Hughes, who already provided an architecture proposal and a proof-of-concept pull request
+beforehand.
+
 ## License ##
 
 2024, ISB Bayern
