@@ -17,11 +17,11 @@
 namespace aivecstore_postgres\local;
 
 /**
- * Applies the blocked hosts of the Moodle cURL security settings to database servers.
+ * Checks database servers against the blocked hosts of the PostgreSQL vector store.
  *
- * Only the host list (curlsecurityblockedhosts) is used: it protects the internal network independently of the protocol.
- * The allowed ports (curlsecurityallowedport) are meant for HTTP requests, applying them would force admins to allow the
- * database port for all cURL requests.
+ * Reuses the host checks of the core cURL security helper (IPv4/IPv6 addresses and ranges, domains and wildcard domains),
+ * but reads the entries from the setting aivecstore_postgres/blockedhosts instead of the cURL settings. Ports are not
+ * restricted.
  *
  * @package    aivecstore_postgres
  * @copyright  2026 ISB Bayern
@@ -45,5 +45,16 @@ class host_security_helper extends \core\files\curl_security_helper {
             return null;
         }
         return $this->allowedips;
+    }
+
+    #[\Override]
+    protected function get_blocked_hosts() {
+        $blockedhosts = (string) get_config('aivecstore_postgres', 'blockedhosts');
+        return array_filter(array_map('trim', explode("\n", $blockedhosts)));
+    }
+
+    #[\Override]
+    protected function get_allowed_ports() {
+        return [];
     }
 }

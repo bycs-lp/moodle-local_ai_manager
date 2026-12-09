@@ -149,8 +149,7 @@ final class base_vecstore_instance_test extends \advanced_testcase {
      */
     public function test_postgres_connection_settings(): void {
         $this->resetAfterTest();
-        set_config('curlsecurityblockedhosts', '');
-        set_config('curlsecurityallowedport', '');
+        set_config('blockedhosts', '', 'aivecstore_postgres');
 
         $instance = new \aivecstore_postgres\instance();
         $data = new stdClass();
@@ -178,8 +177,7 @@ final class base_vecstore_instance_test extends \advanced_testcase {
      */
     public function test_postgres_requires_ssl_by_default(): void {
         $this->resetAfterTest();
-        set_config('curlsecurityblockedhosts', '');
-        set_config('curlsecurityallowedport', '');
+        set_config('blockedhosts', '', 'aivecstore_postgres');
 
         $instance = new \aivecstore_postgres\instance();
         $instance->set_endpoint('postgresql://db.example.com/vectors');
@@ -211,8 +209,7 @@ final class base_vecstore_instance_test extends \advanced_testcase {
      */
     public function test_postgres_schema(): void {
         $this->resetAfterTest();
-        set_config('curlsecurityblockedhosts', '');
-        set_config('curlsecurityallowedport', '');
+        set_config('blockedhosts', '', 'aivecstore_postgres');
 
         $instance = new \aivecstore_postgres\instance();
         $instance->set_username('moodle');
@@ -230,13 +227,15 @@ final class base_vecstore_instance_test extends \advanced_testcase {
     }
 
     /**
-     * Tests that the Postgres backend applies the blocked hosts of the cURL security settings (but not the allowed ports)
-     * and pins the connection to the checked address of the host.
+     * Tests that the Postgres backend applies its own blocked hosts (not the cURL security settings) and pins the
+     * connection to the checked address of the host.
      */
     public function test_postgres_blocked_hosts(): void {
         $this->resetAfterTest();
-        set_config('curlsecurityblockedhosts', '10.0.0.0/8');
+        // The cURL settings must not have any effect.
+        set_config('curlsecurityblockedhosts', '127.0.0.0/8');
         set_config('curlsecurityallowedport', "443\n80");
+        set_config('blockedhosts', "10.0.0.0/8\nfd00::/8\n*.internal.example", 'aivecstore_postgres');
 
         $instance = new \aivecstore_postgres\instance();
         $instance->set_username('moodle');
@@ -246,9 +245,13 @@ final class base_vecstore_instance_test extends \advanced_testcase {
             $instance->get_connection_string()
         );
 
-        $blocked = get_string('curlsecurityurlblocked', 'admin');
+        $blocked = get_string('formvalidation_endpointblocked', 'aivecstore_postgres');
         $this->assertSame($blocked, $instance->validate_endpoint('postgresql://10.1.2.3/vectors'));
-        set_config('curlsecurityblockedhosts', '127.0.0.0/8');
+        $this->assertSame($blocked, $instance->validate_endpoint('postgresql://[fd12::1]/vectors'));
+        $this->assertSame($blocked, $instance->validate_endpoint('postgresql://db.internal.example/vectors'));
+        $this->assertNull($instance->validate_endpoint('postgresql://[2001:db8::1]:6543/vectors'));
+
+        set_config('blockedhosts', '127.0.0.0/8', 'aivecstore_postgres');
         $this->assertSame($blocked, $instance->validate_endpoint('postgresql://localhost/vectors'));
         $this->expectException(\moodle_exception::class);
         $instance->get_connection_string();
@@ -263,8 +266,7 @@ final class base_vecstore_instance_test extends \advanced_testcase {
     #[\PHPUnit\Framework\Attributes\DataProvider('postgres_endpoint_provider')]
     public function test_postgres_validate_endpoint(string $endpoint, bool $valid): void {
         $this->resetAfterTest();
-        set_config('curlsecurityblockedhosts', '');
-        set_config('curlsecurityallowedport', '');
+        set_config('blockedhosts', '', 'aivecstore_postgres');
 
         $instance = new \aivecstore_postgres\instance();
         $this->assertSame($valid, $instance->validate_endpoint($endpoint) === null);

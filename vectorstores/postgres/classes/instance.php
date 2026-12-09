@@ -84,9 +84,9 @@ class instance extends base_vecstore_instance {
         ) {
             return get_string('formvalidation_endpointsslmode', 'aivecstore_postgres');
         }
-        // Apply the blocked hosts of the Moodle cURL security settings like for the HTTP based backends.
+        // Apply the blocked hosts of the PostgreSQL vector store (same syntax and checks as the cURL blocked hosts).
         if ((new host_security_helper())->get_allowed_addresses($parts['host']) === null) {
-            return get_string('curlsecurityurlblocked', 'admin');
+            return get_string('formvalidation_endpointblocked', 'aivecstore_postgres');
         }
         return null;
     }
@@ -119,7 +119,7 @@ class instance extends base_vecstore_instance {
                 'connectionrefused',
                 'aivecstore_postgres',
                 '',
-                get_string('curlsecurityurlblocked', 'admin')
+                get_string('formvalidation_endpointblocked', 'aivecstore_postgres')
             );
         }
 

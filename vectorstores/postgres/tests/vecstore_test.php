@@ -53,8 +53,7 @@ final class vecstore_test extends \advanced_testcase {
         $url = parse_url($this->dsn);
         // The test database is a local, unencrypted server.
         set_config('allowinsecurevecstore', 1, 'local_ai_manager');
-        set_config('curlsecurityblockedhosts', '');
-        set_config('curlsecurityallowedport', '');
+        set_config('blockedhosts', '', 'aivecstore_postgres');
         $this->collection = 'moodle_test_' . uniqid();
         $instance = new instance();
         $instance->set_vecstore('postgres');

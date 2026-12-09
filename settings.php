@@ -274,4 +274,15 @@ if ($hassiteconfig) {
     foreach ($plugins as $plugin) {
         $plugin->load_settings($ADMIN, 'aipurposeplugins', $hassiteconfig);
     }
+
+    if (is_siteadmin()) {
+        $ADMIN->add(
+            'local_ai_manager_settings',
+            new admin_category('aivecstoreplugins', new lang_string('subplugintype_aivecstore_plural', 'local_ai_manager'))
+        );
+        $plugins = \core_plugin_manager::instance()->get_plugins_of_type('aivecstore');
+        foreach ($plugins as $plugin) {
+            $plugin->load_settings($ADMIN, 'aivecstoreplugins', $hassiteconfig);
+        }
+    }
 }
