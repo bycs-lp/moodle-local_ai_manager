@@ -23,6 +23,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['error_authenticationfailed'] = 'The Qdrant server rejected the request. Check the API key.';
+$string['error_endpointblocked'] = 'The host or port of the Qdrant server is blocked by the cURL security settings of the site (Site administration > General > Security > HTTP security: "cURL blocked hosts list" and "cURL allowed ports list").';
 $string['pluginname'] = 'Qdrant';
 $string['privacy:metadata:qdrant'] = 'Text content of other plugins (e.g. course contents to be searched with AI) is sent to the configured Qdrant server and stored there together with its embedding vector. The stored content is not linked to users.';
 $string['privacy:metadata:qdrant:content'] = 'The text content (excerpt of a document), which may contain personal data.';

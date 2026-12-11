@@ -63,11 +63,27 @@ class vecstore extends base_vecstore {
         if (!$connection) {
             return $this->create_connection_error_response();
         }
-        if (pg_query($connection, 'SELECT 1') === false) {
+        $result = @pg_query($connection, "SELECT n.nspname, has_schema_privilege(n.oid, 'USAGE') AS hasusage
+                                             FROM pg_extension e
+                                             JOIN pg_namespace n ON n.oid = e.extnamespace
+                                            WHERE e.extname = 'vector'");
+        if ($result === false) {
             return $this->create_error_response(
                 503,
                 get_string('vecstoreerror_healthcheck', 'local_ai_manager'),
                 pg_last_error($connection)
+            );
+        }
+        $extension = pg_fetch_assoc($result);
+        // The extension is not trusted, so only a superuser can create it: installing it is up to the database administrator.
+        if ($extension === false) {
+            return $this->create_error_response(500, get_string('error_extensionmissing', 'aivecstore_postgres'));
+        }
+        // Without usage on the schema of the extension the type vector and its operators cannot be used.
+        if ($extension['hasusage'] !== 't') {
+            return $this->create_error_response(
+                500,
+                get_string('error_extensionschemanousage', 'aivecstore_postgres', $extension['nspname'])
             );
         }
         return vecstore_response::create_from_result();
@@ -79,8 +95,6 @@ class vecstore extends base_vecstore {
         if (!$connection) {
             return $this->create_connection_error_response();
         }
-        // The vector type requires the pgvector extension; create it if the user is allowed to.
-        pg_query($connection, 'CREATE EXTENSION IF NOT EXISTS vector');
         $table = pg_escape_identifier($connection, $collection);
         // The document id is stored in its own column (not in the payload): it is used for every retrieval, replacement and
         // deletion, so it is typed, indexed and could serve as partition key of very large tables.
@@ -492,7 +506,7 @@ class vecstore extends base_vecstore {
         }
         $schemas = [$schema];
         $extensionschema = pg_fetch_result($result, 0, 0);
-        // The extension is created in the schema of the endpoint by create_collection() if it is not installed yet.
+        // Without the extension only the schema of the endpoint is used, is_available() reports the missing extension.
         if ($extensionschema !== false && $extensionschema !== $schema) {
             $schemas[] = $extensionschema;
         }

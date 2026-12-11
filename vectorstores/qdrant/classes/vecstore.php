@@ -42,6 +42,9 @@ class vecstore extends base_vecstore {
         if ($response['status'] === 200) {
             return vecstore_response::create_from_result();
         }
+        if ($response['status'] === 401 || $response['status'] === 403) {
+            return $this->create_error_response($response, get_string('error_authenticationfailed', 'aivecstore_qdrant'));
+        }
         return $this->create_error_response($response, get_string('vecstoreerror_connect', 'local_ai_manager'));
     }
 
@@ -228,9 +231,19 @@ class vecstore extends base_vecstore {
      * @return vecstore_response the standardized error response
      */
     protected function create_error_response(array $response, string $errormessage): vecstore_response {
-        // Status 0 means that the qdrant endpoint could not be reached at all.
-        $code = $response['status'] > 0 ? $response['status'] : 500;
-        return vecstore_response::create_from_error($code, $errormessage, json_encode($response['data'], JSON_THROW_ON_ERROR));
+        // The keys blocked and error are only set if no request has been sent or no response has been received.
+        if (!empty($response['blocked'])) {
+            return vecstore_response::create_from_error(400, get_string('error_endpointblocked', 'aivecstore_qdrant'), '');
+        }
+        if ($response['status'] === 0) {
+            // Status 0 means that the qdrant endpoint could not be reached at all.
+            return vecstore_response::create_from_error(500, $errormessage, $response['error'] ?? '');
+        }
+        return vecstore_response::create_from_error(
+            $response['status'],
+            $errormessage,
+            json_encode($response['data'], JSON_THROW_ON_ERROR)
+        );
     }
 
     /**
@@ -239,12 +252,19 @@ class vecstore extends base_vecstore {
      * @param string $method the HTTP method (GET, PUT, POST, DELETE)
      * @param string $path the path (including leading slash and any query string) appended to the endpoint
      * @param ?array $body optional payload that will be JSON-encoded into the request body
-     * @return array ['status' => int HTTP status (0 on connection failure), 'data' => mixed decoded JSON body or null]
+     * @return array ['status' => int HTTP status (0 on connection failure), 'data' => mixed decoded JSON body or null], on
+     *  connection failure additionally 'blocked' => true if the URL is blocked by the cURL security settings, otherwise
+     *  'error' => string technical error message
      */
     protected function request(string $method, string $path, ?array $body = null): array {
         $endpoint = rtrim((string) $this->instance->get_endpoint(), '/');
         if (empty($endpoint)) {
-            return ['status' => 0, 'data' => null];
+            return ['status' => 0, 'data' => null, 'error' => 'No endpoint configured.'];
+        }
+        // The http client checks the cURL security settings as well, but its exception does not tell the reason apart from
+        // other connection failures.
+        if ((new \core\files\curl_security_helper())->url_is_blocked($endpoint . $path)) {
+            return ['status' => 0, 'data' => null, 'blocked' => true];
         }
 
         $client = new http_client([
@@ -262,7 +282,7 @@ class vecstore extends base_vecstore {
         try {
             $response = $client->request($method, $endpoint . $path, $options);
         } catch (\Throwable $e) {
-            return ['status' => 0, 'data' => null];
+            return ['status' => 0, 'data' => null, 'error' => $e->getMessage()];
         }
 
         return [

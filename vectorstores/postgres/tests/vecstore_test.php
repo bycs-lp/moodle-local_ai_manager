@@ -337,4 +337,47 @@ final class vecstore_test extends \advanced_testcase {
             pg_close($connection);
         }
     }
+
+    /**
+     * The connection test fails if the database user has no usage on the schema of the pgvector extension.
+     */
+    public function test_is_available_requires_usage_on_extension_schema(): void {
+        $role = $this->collection . '_role';
+        $connection = pg_connect($this->dsn, PGSQL_CONNECT_FORCE_NEW);
+        $extensionschema = pg_fetch_result(pg_query(
+            $connection,
+            "SELECT n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid = e.extnamespace WHERE e.extname = 'vector'"
+        ), 0, 0);
+        $quotedschema = pg_escape_identifier($connection, $extensionschema);
+        $quotedrole = pg_escape_identifier($connection, $role);
+        // A grant to PUBLIC cannot be revoked for a single role, so it is revoked for all roles during the test.
+        $publicusage = pg_fetch_result(pg_query_params(
+            $connection,
+            "SELECT has_schema_privilege('public', $1, 'USAGE')",
+            [$extensionschema]
+        ), 0, 0) === 't';
+        pg_query($connection, "CREATE ROLE {$quotedrole} LOGIN PASSWORD 'secret'");
+        try {
+            pg_query($connection, "REVOKE USAGE ON SCHEMA {$quotedschema} FROM PUBLIC");
+            $instance = $this->driver->get_instance();
+            $instance->set_username($role);
+            $instance->set_secret('secret');
+            $driver = new vecstore($instance);
+
+            $response = $driver->is_available();
+            unset($driver);
+
+            $this->assertSame(500, $response->get_code());
+            $this->assertSame(
+                get_string('error_extensionschemanousage', 'aivecstore_postgres', $extensionschema),
+                $response->get_errormessage()
+            );
+        } finally {
+            if ($publicusage) {
+                pg_query($connection, "GRANT USAGE ON SCHEMA {$quotedschema} TO PUBLIC");
+            }
+            pg_query($connection, "DROP ROLE {$quotedrole}");
+            pg_close($connection);
+        }
+    }
 }

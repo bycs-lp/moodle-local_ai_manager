@@ -56,7 +56,10 @@ redirect(
     $returnurl,
     $available
         ? get_string('vecstoreconnectionok', 'local_ai_manager', s($instance->get_name()))
-        : get_string('vecstoreconnectionfailed', 'local_ai_manager', s($instance->get_name())),
+        : get_string('vecstoreconnectionfailed', 'local_ai_manager', [
+            'name' => s($instance->get_name()),
+            'error' => s($availabilityresponse->get_errormessage()),
+        ]),
     null,
     $available ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_ERROR
 );

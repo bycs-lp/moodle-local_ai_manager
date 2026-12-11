@@ -41,12 +41,72 @@ final class vecstore_error_test extends \advanced_testcase {
         $instance->set_vecstore('qdrant');
         $instance->set_endpoint('https://qdrant.example.com');
         $driver = new testable_vecstore($instance);
-        $driver->response = ['status' => 403, 'data' => ['status' => ['error' => 'Internal detail of the server']]];
+        $driver->response = ['status' => 500, 'data' => ['status' => ['error' => 'Internal detail of the server']]];
+
+        $response = $driver->is_available();
+
+        $this->assertSame(500, $response->get_code());
+        $this->assertSame(get_string('vecstoreerror_connect', 'local_ai_manager'), $response->get_errormessage());
+        $this->assertStringContainsString('Internal detail of the server', $response->get_debuginfo());
+    }
+
+    /**
+     * A rejected API key is reported as authentication failure.
+     */
+    public function test_rejected_api_key_is_reported(): void {
+        $this->resetAfterTest();
+        $instance = new base_vecstore_instance();
+        $instance->set_vecstore('qdrant');
+        $instance->set_endpoint('https://qdrant.example.com');
+        $driver = new testable_vecstore($instance);
+        $driver->response = ['status' => 403, 'data' => null];
 
         $response = $driver->is_available();
 
         $this->assertSame(403, $response->get_code());
-        $this->assertSame(get_string('vecstoreerror_connect', 'local_ai_manager'), $response->get_errormessage());
-        $this->assertStringContainsString('Internal detail of the server', $response->get_debuginfo());
+        $this->assertSame(get_string('error_authenticationfailed', 'aivecstore_qdrant'), $response->get_errormessage());
+    }
+
+    /**
+     * Data provider for test_blocked_endpoint_is_reported.
+     *
+     * @return array Datasets with the endpoint and the cURL security settings.
+     */
+    public static function blocked_endpoint_provider(): array {
+        return [
+            'blocked_host' => [
+                'endpoint' => 'https://127.0.0.1',
+                'blockedhosts' => '127.0.0.0/8',
+                'allowedports' => '',
+            ],
+            'blocked_port' => [
+                'endpoint' => 'https://qdrant.example.com:6333',
+                'blockedhosts' => '',
+                'allowedports' => "443\n80",
+            ],
+        ];
+    }
+
+    /**
+     * An endpoint blocked by the cURL security settings is reported as such without sending a request.
+     *
+     * @param string $endpoint the endpoint of the Qdrant server
+     * @param string $blockedhosts the setting curlsecurityblockedhosts
+     * @param string $allowedports the setting curlsecurityallowedport
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('blocked_endpoint_provider')]
+    public function test_blocked_endpoint_is_reported(string $endpoint, string $blockedhosts, string $allowedports): void {
+        $this->resetAfterTest();
+        set_config('curlsecurityblockedhosts', $blockedhosts);
+        set_config('curlsecurityallowedport', $allowedports);
+        $instance = new base_vecstore_instance();
+        $instance->set_vecstore('qdrant');
+        $instance->set_endpoint($endpoint);
+        $driver = new vecstore($instance);
+
+        $response = $driver->is_available();
+
+        $this->assertSame(400, $response->get_code());
+        $this->assertSame(get_string('error_endpointblocked', 'aivecstore_qdrant'), $response->get_errormessage());
     }
 }
