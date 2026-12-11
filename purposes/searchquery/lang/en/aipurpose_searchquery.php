@@ -26,6 +26,6 @@
 $string['limitrequestswarning'] = 'We recommend not to limit this purpose. It is not used directly by users, but automatically in the background whenever, for example, a chat message should take selected sources into account. If the limit is reached, the chat stops answering, even though the user has not yet reached the limit of the chat. A limit is not needed anyway, because the chat already has its own limit.';
 $string['pluginname'] = 'Search query generation';
 $string['privacy:metadata'] = 'The local ai_manager purpose subplugin "Search query generation" does not store any personal data.';
-$string['purposedescription'] = 'The purpose "Search query generation" is being used internally to turn the latest message of a conversation and its history into a self-contained search query. The search query is then being used to search the selected sources for matching content.';
+$string['purposedescription'] = 'The purpose "Search query generation" is being used internally to turn the latest message of a conversation, its history and the instructions of the assistant (e.g. a system prompt or persona) into a self-contained search query. The search query is then being used to search the selected sources for matching content.';
 $string['requestcount'] = 'search query requests';
 $string['requestcount_shortened'] = 'search queries';

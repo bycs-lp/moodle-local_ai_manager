@@ -48,7 +48,7 @@ There are a lot of different types of AI interactions, starting from generating 
 
 Some purposes are *internal purposes* (currently "Embedding" and "Search query"): they are not used directly by users, but by other plugins on the server side, for example to search the sources selected in a chat (RAG, see `local_ai_content`). They are shown in a separate section "Internal purposes" of the purpose and the limits configuration, do not appear in the AI control center of courses and have no request limit by default. The functions depending on them only work if AI tools are assigned to them as well:
 - *Embedding*: creates the embedding vectors for indexing and searching sources. All roles have to use the same embedding model (the form rejects different models), because sources can only be searched with the model they have been indexed with. All tenants sharing sources (e.g. course participants from other schools) should use the same model as well.
-- *Search query* (optional, recommended): rewrites a follow-up chat message together with the conversation into a self-contained search query. A cheap text generation model is sufficient.
+- *Search query* (optional, recommended): rewrites a chat message together with the conversation and the system instructions (system prompt, persona) into a self-contained search query. A cheap text generation model is sufficient.
 
 
 ## 2.4 Model management and import

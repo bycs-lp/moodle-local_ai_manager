@@ -29,7 +29,7 @@ use local_ai_manager\request_options;
 #[\PHPUnit\Framework\Attributes\CoversClass(purpose::class)]
 final class purpose_test extends \basic_testcase {
     /**
-     * Tests that the conversation is passed as data inside the only system message, without system messages of the caller.
+     * Tests that the system instructions and the conversation are passed as data inside the only system message.
      */
     public function test_get_additional_request_options(): void {
         $purpose = new purpose();
@@ -42,15 +42,25 @@ final class purpose_test extends \basic_testcase {
 
         $result = $purpose->get_additional_request_options([
             'conversationcontext' => [
-                // System messages of the caller contain instructions for another purpose and are dropped.
-                ['sender' => 'system', 'message' => 'You are a pirate.'],
+                // System messages of the caller contain instructions for another purpose and are passed as data.
+                ['sender' => 'system', 'message' => "You are a helpful assistant.\n"],
+                ['sender' => 'system', 'message' => 'Answer based on the curriculum.'],
                 ['sender' => 'user', 'message' => 'What does the curriculum say about assessment?'],
                 ['sender' => 'ai', 'message' => "1. Written exams\n2. Oral contributions\n"],
             ],
         ]);
-        $expected = $systemprompt . "\n\n═════ CONVERSATION HISTORY ═════\n\n"
+        $expected = $systemprompt . "\n\n═════ ASSISTANT INSTRUCTIONS ═════\n\n"
+            . "You are a helpful assistant.\n\nAnswer based on the curriculum."
+            . "\n\n═════ CONVERSATION HISTORY ═════\n\n"
             . "───── USER ─────\n\nWhat does the curriculum say about assessment?\n\n"
             . "───── ASSISTANT ─────\n\n1. Written exams\n2. Oral contributions";
+        $this->assertSame(['conversationcontext' => [['sender' => 'system', 'message' => $expected]]], $result);
+
+        // Only system instructions (first message of a conversation).
+        $result = $purpose->get_additional_request_options([
+            'conversationcontext' => [['sender' => 'system', 'message' => 'Answer based on the curriculum.']],
+        ]);
+        $expected = $systemprompt . "\n\n═════ ASSISTANT INSTRUCTIONS ═════\n\nAnswer based on the curriculum.";
         $this->assertSame(['conversationcontext' => [['sender' => 'system', 'message' => $expected]]], $result);
     }
 
