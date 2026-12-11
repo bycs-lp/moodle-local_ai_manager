@@ -34,7 +34,6 @@ require_login();
 
 global $CFG, $DB, $OUTPUT, $PAGE, $USER;
 
-$PAGE->add_body_class('limitcontentwidth');
 
 tenant_config_output_utils::setup_tenant_config_page(new moodle_url('/local/ai_manager/purpose_config.php'));
 $tenant = \core\di::get(\local_ai_manager\local\tenant_factory::class)->get();

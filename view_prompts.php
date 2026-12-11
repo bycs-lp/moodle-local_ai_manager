@@ -64,7 +64,6 @@ $url = new moodle_url('/local/ai_manager/view_prompts.php', ['contextid' => $con
 $PAGE->set_url($url);
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('admin');
-$PAGE->add_body_class('limitcontentwidth');
 
 $strtitle = get_string('viewprompts', 'local_ai_manager');
 $PAGE->set_title($strtitle);

@@ -37,7 +37,6 @@ require_login();
 
 global $CFG, $DB, $OUTPUT, $PAGE, $USER;
 
-$PAGE->add_body_class('limitcontentwidth');
 
 \local_ai_manager\local\tenant_config_output_utils::setup_tenant_config_page(new moodle_url('/local/ai_manager/quota_config.php'));
 
