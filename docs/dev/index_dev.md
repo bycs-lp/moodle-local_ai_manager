@@ -10,7 +10,7 @@ After instantiating the manager by passing a string identifying the purpose one 
 
 Everything else is just being handled by the manager object: Sanitizing, identifying which tenant should be used, checking if the user has sufficient permissions, does not extend the quota, getting the configured external AI service, send the prompt to the external AI system, handle the response and wrapping everything into the *prompt_response* object.
 
-Of course, there also is a JS module for calling the external AI system, see function *make_request* from the module *local_ai_manager/make_request*. Use it to submit simple prompts. Please note that no system prompts can be sent for security reasons: entries with the sender *system* in the *conversationcontext* option are dropped. If you rely on passing a system prompt, you need to implement your own external function or REST API endpoint and call the AI manager from the PHP side.
+Of course, there also is a JS module for calling the external AI system, see function *makeRequest* from the module *local_ai_manager/make_request*. Use it to submit simple prompts. Please note that no system prompts can be sent for security reasons: entries with the sender *system* in the *conversationcontext* option are dropped. Internal purposes (see [purposes.md](purposes.md)) cannot be called from JS at all. If you rely on passing a system prompt, you need to implement your own external function or REST API endpoint and call the AI manager from the PHP side.
 
 # 2 Purposes (aipurpose subplugins in /local/ai_manager/purposes)
 
@@ -20,6 +20,26 @@ See [purposes.md](purposes.md) for more information.
 # 3 Tools (aitool subplugins in /local/ai_manager/tools)
 
 See [tools.md](tools.md) for more information.
+
+
+# 3a Vector stores (aivecstore subplugins in /local/ai_manager/vectorstores)
+
+Vector stores store and search embedding vectors for retrieval augmented generation (RAG). The admin view is described in
+[../admin/index_admin.md](../admin/index_admin.md) (section "Vector stores"), the complete API and the way `local_ai_content` uses it in
+`local_ai_content/docs/architecture.md` (section 2.1). Key facts:
+
+- A subplugin consists of `aivecstore_X\instance` (extends `\local_ai_manager\base_vecstore_instance`, configuration record in
+  `local_ai_manager_vecstore`, form extension points, endpoint validation) and `aivecstore_X\vecstore` (extends
+  `\local_ai_manager\base_vecstore`, operations), resolved by naming convention in `\local_ai_manager\local\vecstore_factory`.
+- One collection per embedding model and instance (`{prefix}_{model slug}`), registered in `local_ai_manager_collection`;
+  the vector dimension is taken from the first stored vector. Similarity is always measured as cosine similarity.
+- Subplugins implement `is_available()`, `create_collection()`, `delete_collection()`, `query_collection()` and the
+  protected `replace_embeddings()` (has to be atomic: if storing fails, the previous vectors of the documents are kept),
+  `get_document_from_collection()` and `delete_from_collection()`. Callers use the model based methods of `base_vecstore`
+  (`insert_embeddings()`, `query()`, `get_document()`, `delete_embeddings()`, `drop_collection()`).
+- Plugins storing data in vector stores listen to the hooks `\local_ai_manager\hook\vecstore_usage` (describe their usage
+  before an instance is deleted) and `\local_ai_manager\hook\before_vecstore_instance_deleted` (clean up).
+- Embeddings are created with the internal purpose `embedding` (see [purposes.md](purposes.md)).
 
 
 # 4 Model management

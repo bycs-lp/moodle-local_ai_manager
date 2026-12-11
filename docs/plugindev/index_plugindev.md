@@ -13,6 +13,8 @@ The parameters used are:
 - For each request you will have to pass the component name of the plugin you are using the AI manager from. This is used for logging purposes as well as providing logged data later on.
 - For each request you will also have to pass the id of the context the call is made from. The context is being used to determine the availability of the AI functionality as well as for logging.
 
+Internal purposes (`embedding`, `searchquery`) can only be used from PHP like this, not from JS (see [../dev/purposes.md](../dev/purposes.md#23-internal-purposes)).
+
 # 1. Public API: what external plugins may use
 
 **You do not have to care about tenants.** Everything in the `local_ai_manager` depends on a tenant, but by default the tenant of the current user is being used, determined anew on every access. As a frontend plugin you always want exactly this, so just use the API below, do not pass any tenant and you are done. This also works in scheduled/adhoc tasks: switch to the user with `\core\cron::setup_user($user)` before calling the API and the tenant follows the user.
@@ -25,7 +27,7 @@ Plugins using the `local_ai_manager` ("frontend plugins") **must only use the fo
 |---|---|
 | PHP | `\local_ai_manager\manager` (constructor and `perform_request()`) |
 | PHP | public static methods and `AVAILABILITY_*` constants of `\local_ai_manager\ai_manager_utils`, see [section 2](#2-php-api-functions) (with the restrictions noted there) |
-| Hooks (listen to) | `\local_ai_manager\hook\purpose_usage` (declare which purposes your plugin uses), `\local_ai_manager\hook\additional_user_restriction` (further restrict the access to purposes, see `block_ai_control`) |
+| Hooks (listen to) | `\local_ai_manager\hook\purpose_usage` (declare which purposes your plugin uses), `\local_ai_manager\hook\additional_user_restriction` (further restrict the access to purposes, see `block_ai_control`), `\local_ai_manager\hook\additional_request_options` and `\local_ai_manager\hook\additional_prompt_context` (add context to AI requests of other plugins, see [section 6](#6-adding-context-to-ai-requests)), `\local_ai_manager\hook\vecstore_usage` and `\local_ai_manager\hook\before_vecstore_instance_deleted` (for plugins storing data in vector stores, see [../dev/index_dev.md](../dev/index_dev.md#3a-vector-stores-aivecstore-subplugins-in-localai_managervectorstores)) |
 | JS (AMD) | `local_ai_manager/config` (`getAiConfig`, `getPurposeOptions`), `local_ai_manager/make_request`, `local_ai_manager/infobox`, `local_ai_manager/warningbox`, `local_ai_manager/userquota`, `local_ai_manager/events`, see [section 3](#3-js-api-functions) and [section 4](#4-obligatoryrecommended-widgets) |
 
 Additionally, there are hooks for **integration plugins** that map the Moodle user base to tenants: `custom_tenant`, `userinfo_extend`, `usertable_extend` and `usertable_filter`. Frontend plugins must not listen to these hooks. Callbacks of `custom_tenant` should throw a `moodle_exception` (for example `invalid_parameter_exception`) for unknown tenants, which `access_manager::require_tenant_access()` converts into an "access denied" exception (real database errors are passed through).
@@ -125,7 +127,7 @@ All PHP API functions that are intended to be used by "frontend plugins" are pub
 
 - `ai_manager_utils::get_available_purpose_options`
 
-  Each purpose exposes options that can be sent along the prompt when calling the `perform_request` method of the `manager` class. This helper function retrieves the currently available purpose options as well as valid values. Only pass options the purpose defines: Options which are not defined or which do not match the defined type are rejected and the request fails with an HTTP 400 error. See `\qbank_questiongen\local\question_generator::is_mimetype_supported_by_ai_system` for an example.
+  Each purpose exposes options that can be sent along the prompt when calling the `perform_request` method of the `manager` class. This helper function retrieves the currently available purpose options as well as valid values. Besides the options of the purpose, the result contains the options registered by other plugins (see [section 6](#6-adding-context-to-ai-requests)), for example `sourceids` of `local_ai_content`. Only pass options the purpose defines: Options which are not defined or which do not match the defined type are rejected and the request fails with an HTTP 400 error. See `\qbank_questiongen\local\question_generator::is_mimetype_supported_by_ai_system` for an example.
 
 
 # 3. JS API functions
@@ -142,7 +144,7 @@ All PHP API functions that are intended to be used by "frontend plugins" are pub
 
   Basic JS function for communicating with the local_ai_manager backend for retrieving an AI result. It basically is a JS wrapper for the `manager` class and the `perform_request` method. See `tiny_ai` and `block_ai_chat` for an example.
 
-  Use this to submit simple prompts. Please note that no system prompts can be sent for security reasons: entries with the sender `system` in the `conversationcontext` option are dropped by the external function `local_ai_manager_post_query`. If you rely on passing a system prompt, you need to implement your own external function or REST API endpoint and call the AI manager from the PHP side.
+  Use this to submit simple prompts. Please note that no system prompts can be sent for security reasons: entries with the sender `system` in the `conversationcontext` option are dropped by the external function `local_ai_manager_post_query`. Internal purposes are rejected (HTTP 403). If you rely on passing a system prompt, you need to implement your own external function or REST API endpoint and call the AI manager from the PHP side.
 
 
 # 4. Obligatory/recommended widgets
@@ -206,7 +208,7 @@ or again in JS:
 import {renderUserQuota} from 'local_ai_manager/userquota';
 
 ...
-    await renderUserQuota('local_myplugin', '[data-myplugin="aiuserquota"]', ['singleprompt', 'translate']);
+    await renderUserQuota('[data-myplugin="aiuserquota"]', ['singleprompt', 'translate']);
 ...
 ```
 
@@ -231,3 +233,33 @@ On the other hand, making frontend plugins implement all these checks before sub
 - "hidden": This means that the functionality is not available in a way that we do not even want the user to know that this functionality exists. For example, if a tenant is locked completely from the site admin, it makes no sense that we show and load the `tiny_ai` plugin in the tiny editor or show a chatbot button on the dashboard when the user won't ever be able to use them.
 
 You can use the `ai_manager_utils::get_ai_config` function to retrieve the availability information for the current user, see [section 2 "PHP API functions"](#2-php-api-functions) -> `ai_manager_utils::get_ai_config` for details.
+
+
+# 6. Adding context to AI requests
+
+Plugins can add context to the AI requests of all other plugins, for example content retrieved from sources selected by the user (RAG, see `local_ai_content`). Two hooks work together for this:
+
+- `\local_ai_manager\hook\additional_request_options`
+
+  Register the request options your plugin evaluates, so callers can pass them with the prompt. The hook is dispatched once per purpose object when the available options are determined (the purpose is available as `$hook->purpose`, so you can restrict your options to specific purposes):
+
+  ```php
+  public static function additional_request_options(additional_request_options $hook): void {
+      $hook->add_option('maxitems', PARAM_INT, static function (int $maxitems): void {
+          if ($maxitems < 1) {
+              throw new \coding_exception('Option maxitems must be a positive number');
+          }
+      });
+  }
+  ```
+
+  - The type is a moodle param type or `base_purpose::PARAM_ARRAY` (content not cleaned, see [../dev/purposes.md](../dev/purposes.md)). Submitted values are cleaned according to it like the options of the purpose.
+  - The optional validator is called with the cleaned value if the option is submitted and has to throw a `\coding_exception` for invalid values. The request is then rejected with an HTTP 400 error before it is processed.
+  - The option name must not be used by the base purpose (`itemid`, `forcenewitemid`), by any purpose or by another plugin, otherwise a `\coding_exception` is thrown. Choose specific names.
+  - Registered options are available for all purposes (also listed by `ai_manager_utils::get_available_purpose_options` and `getPurposeOptions`) and are passed on unchanged in the request options.
+
+- `\local_ai_manager\hook\additional_prompt_context`
+
+  Dispatched for every AI request before the purpose formats the prompt. Read your options from `$hook->requestoptions->get_options()` (they are only present if the caller passed them), add context for the AI tool with `$hook->add_context()` and, if the caller should show something next to the response, result data with `$hook->set_result_data()`. Result data is stored in the request options under the key `contextdata` and therefore ends up in the request log. Purposes with a conversation (`conversationcontext` option) get the contexts appended to their system message, all other purposes put them in front of the prompt (`base_purpose::add_prompt_contexts`).
+
+Currently `local_ai_content` registers the options `sourceids` (comma separated ids of the selected sources) and `maxretrievedchars` (maximum length of the retrieved excerpts, overriding its admin setting), see `local_ai_content/docs/architecture.md`.

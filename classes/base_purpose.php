@@ -38,6 +38,9 @@ class base_purpose {
      */
     const PARAM_ARRAY = 'array';
 
+    /** @var hook\additional_request_options|null The options registered by other plugins, null if not determined yet. */
+    private ?hook\additional_request_options $registeredoptions = null;
+
     /**
      * Returns a localized description of the purpose.
      *
@@ -85,6 +88,8 @@ class base_purpose {
         if (!empty($options['forcenewitemid'])) {
             $newoptions['forcenewitemid'] = $options['forcenewitemid'];
         }
+        // Options registered by other plugins are passed on unchanged for their listeners, also if empty or 0.
+        $newoptions += array_intersect_key($options, $this->get_registered_options()->get_option_types());
         return $newoptions + $this->get_additional_request_options($options);
     }
 
@@ -105,10 +110,32 @@ class base_purpose {
     /**
      * Returns all enabled purpose subplugins.
      *
+     * @param ?bool $internal null for all enabled purposes, true for only internal purposes, false for only purposes which are
+     *  not internal, see {@see self::is_internal()}
      * @return array array of purpose subplugin names
      */
-    public static function get_all_purposes(): array {
-        return core_plugin_manager::instance()->get_enabled_plugins('aipurpose');
+    public static function get_all_purposes(?bool $internal = null): array {
+        $purposes = core_plugin_manager::instance()->get_enabled_plugins('aipurpose');
+        if ($internal === null) {
+            return $purposes;
+        }
+        return array_filter(
+            $purposes,
+            fn(string $purpose): bool => (new ('\\aipurpose_' . $purpose . '\\purpose')())->is_internal() === $internal
+        );
+    }
+
+    /**
+     * Whether this purpose is only used internally by other purposes or plugins and not directly by users.
+     *
+     * Internal purposes (for example creating embeddings or generating search queries) are not shown in places where users
+     * would have to understand or control them (for example the course AI control center), cannot be called by clients via
+     * the external function {@see external\submit_query} and have no request limit by default.
+     *
+     * @return bool true if the purpose is internal
+     */
+    public function is_internal(): bool {
+        return false;
     }
 
     /**
@@ -153,7 +180,28 @@ class base_purpose {
                 . 'base class.');
             }
         }
-        return $options + $additionalpurposeoptions;
+        $registeredoptions = $this->get_registered_options()->get_option_types();
+        $conflicts = array_intersect_key($registeredoptions, $options + $additionalpurposeoptions);
+        if (!empty($conflicts)) {
+            throw new \coding_exception('Options registered via the additional_request_options hook must not be defined by '
+                . 'the base class or the purpose ' . $this->get_plugin_name() . ': ' . implode(', ', array_keys($conflicts)));
+        }
+        return $options + $additionalpurposeoptions + $registeredoptions;
+    }
+
+    /**
+     * Returns the options registered by other plugins via the {@see hook\additional_request_options} hook.
+     *
+     * The hook is dispatched only once per purpose object, as the options are needed several times per request.
+     *
+     * @return hook\additional_request_options the hook containing the registered options
+     */
+    private function get_registered_options(): hook\additional_request_options {
+        if ($this->registeredoptions === null) {
+            $this->registeredoptions = new hook\additional_request_options($this);
+            \core\di::get(\core\hook\manager::class)->dispatch($this->registeredoptions);
+        }
+        return $this->registeredoptions;
     }
 
     /**
@@ -172,14 +220,33 @@ class base_purpose {
     }
 
     /**
+     * Validates the submitted options registered by other plugins via the {@see hook\additional_request_options} hook.
+     *
+     * Called when creating the {@see request_options} object after the submitted options have been sanitized and before the
+     * purpose specific validation in {@see self::validate_purpose_options}. Final, so purposes overriding
+     * {@see self::validate_purpose_options} cannot skip it.
+     *
+     * @param array $options associative array of the sanitized options, keyed by option name
+     * @throws \coding_exception if a validator of a registering plugin rejects the value of its option
+     */
+    final public function validate_registered_options(array $options): void {
+        foreach ($this->get_registered_options()->get_validators() as $name => $validator) {
+            if (array_key_exists($name, $options)) {
+                $validator($options[$name]);
+            }
+        }
+    }
+
+    /**
      * Hook for the purpose specific validation of the submitted request options.
      *
      * Called when creating the {@see request_options} object AFTER the submitted options have been sanitized by
      * {@see request_options::sanitize_options} and BEFORE they are being processed by {@see self::get_additional_request_options}.
      * So at this point only options defined by the purpose are present, their values have been cleaned according to their
      * types and options of type {@see self::PARAM_ARRAY} are guaranteed to be arrays. The purpose can rely on valid options
-     * when processing them. Options added by the purpose itself in {@see self::get_additional_request_options} are not being
-     * validated.
+     * when processing them. The options registered by other plugins have already been validated by
+     * {@see self::validate_registered_options}. Options added by the purpose itself in {@see self::get_additional_request_options}
+     * are not being validated.
      *
      * Purposes should override this for additional (for example domain specific) validations, especially for validating the
      * structure of array options whose content is not being cleaned.
@@ -190,6 +257,17 @@ class base_purpose {
      *  defined in {@see self::get_additional_purpose_options}), keyed by option name
      */
     public function validate_purpose_options(array $options): void {
+    }
+
+    /**
+     * Whether all user roles of a tenant have to use AI tools with the same model for this purpose.
+     *
+     * Should be overwritten by purposes whose results of different models must not be mixed.
+     *
+     * @return bool true if the AI tools assigned to the user roles have to use the same model
+     */
+    public function requires_same_model_for_all_roles(): bool {
+        return false;
     }
 
     /**
@@ -312,6 +390,22 @@ to formulas inside running text and derivation steps.
 Never put mathematical formulas in fenced code blocks unless the user
 explicitly asks for (La)TeX source code.
 EOF;
+    }
+
+    /**
+     * Adds the contexts provided by listeners of the {@see hook\additional_prompt_context} hook to the request.
+     *
+     * Only used for purposes without the 'conversationcontext' option, the others get the contexts appended to their system
+     * message (see {@see local\requestoptions\conversationcontext::append_to_system_message()}). The default puts the contexts
+     * in front of the prompt text. Purposes with another dedicated place for context should override this.
+     *
+     * @param string $prompttext The prompt text.
+     * @param request_options $requestoptions The request options object, can be updated by the purpose.
+     * @param string[] $contexts The contexts to add, not empty.
+     * @return string The prompt text to use.
+     */
+    public function add_prompt_contexts(string $prompttext, request_options $requestoptions, array $contexts): string {
+        return implode("\n\n", $contexts) . "\n\n" . $prompttext;
     }
 
     /**

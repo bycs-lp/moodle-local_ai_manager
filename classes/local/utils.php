@@ -36,7 +36,7 @@ class utils {
 
         $jsonpath = $CFG->dirroot . '/local/ai_manager/db/models.json';
         if (!file_exists($jsonpath)) {
-            throw new \moodle_exception('Models JSON file not found: ' . $jsonpath);
+            throw new \coding_exception('Models JSON file not found: ' . $jsonpath);
         }
 
         $models = json_decode(file_get_contents($jsonpath), true);
@@ -62,6 +62,8 @@ class utils {
             $record->imggen = (int) ($modeldata['imggen'] ?? 0);
             $record->tts = (int) ($modeldata['tts'] ?? 0);
             $record->stt = (int) ($modeldata['stt'] ?? 0);
+            $record->embedding = (int) ($modeldata['embedding'] ?? 0);
+            $record->minsimilarity = $modeldata['minsimilarity'] ?? null;
             $record->temperature = $modeldata['temperature'] ?? null;
             $record->deprecated = (int) ($modeldata['deprecated'] ?? 0);
             $record->timecreated = $now;

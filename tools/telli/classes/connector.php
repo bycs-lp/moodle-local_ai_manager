@@ -42,6 +42,9 @@ class connector extends base_connector {
     /** @var bool Whether the current model is a text-to-speech (TTS) model. */
     private bool $istts = false;
 
+    /** @var bool Whether the current model is an embedding model. */
+    private bool $isembedding = false;
+
     /**
      * Set up the wrapper connector and inject all necessary information.
      *
@@ -81,7 +84,7 @@ class connector extends base_connector {
         $modelid = $this->instance->get_model_id();
         $modelids = $this->get_model_ids_by_purpose();
         $isimggen = in_array($modelid, $modelids['imggen']);
-        return !($isimggen || $this->istts);
+        return !($isimggen || $this->istts || $this->isembedding);
     }
 
     #[\Override]
@@ -291,6 +294,10 @@ class connector extends base_connector {
             $this->wrappedconnector = $connectorfactory->get_connector_by_connectorname('openaitts');
             $this->istts = true;
             $endpointsuffix = 'v1/audio/speech';
+        } else if (in_array($instance->get_model_id(), $this->get_model_ids_by_purpose()['embedding'])) {
+            $this->wrappedconnector = $connectorfactory->get_connector_by_connectorname('openaiembedding');
+            $this->isembedding = true;
+            $endpointsuffix = 'v1/embeddings';
         } else {
             $this->wrappedconnector = $connectorfactory->get_connector_by_connectorname('chatgpt');
             $endpointsuffix = 'v1/chat/completions';

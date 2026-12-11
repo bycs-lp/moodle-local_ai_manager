@@ -212,6 +212,22 @@ final class connector_test extends \advanced_testcase {
     }
 
     /**
+     * Test that an embedding model is wrapped by the OpenAI embedding connector with the embeddings endpoint.
+     */
+    public function test_setup_wrapped_connector_embedding_model(): void {
+        $this->resetAfterTest();
+
+        $connector = $this->create_connector('BAAI/bge-m3');
+
+        $this->assertInstanceOf(\aitool_openaiembedding\connector::class, $connector->get_wrapped_connector());
+        $this->assertSame(
+            'https://api.telli-test.com/v1/embeddings',
+            $connector->get_wrapped_connector()->get_instance()->get_endpoint()
+        );
+        $this->assertSame(self::GLOBALAPIKEY, $connector->get_wrapped_connector()->get_instance()->get_apikey());
+    }
+
+    /**
      * Data provider for test_has_customvalue1.
      *
      * @return array Test cases.
@@ -228,6 +244,10 @@ final class connector_test extends \advanced_testcase {
             ],
             'text_to_speech_model' => [
                 'model' => self::TTSMODEL,
+                'expected' => false,
+            ],
+            'embedding_model' => [
+                'model' => 'BAAI/bge-m3',
                 'expected' => false,
             ],
             'no_model' => [

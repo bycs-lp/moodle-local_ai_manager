@@ -90,6 +90,15 @@ if ($hassiteconfig) {
 
         $settings->add(
             new admin_setting_configcheckbox(
+                'local_ai_manager/allowinsecurevecstore',
+                new lang_string('allowinsecurevecstore', 'local_ai_manager'),
+                new lang_string('allowinsecurevecstoredesc', 'local_ai_manager'),
+                0
+            )
+        );
+
+        $settings->add(
+            new admin_setting_configcheckbox(
                 'local_ai_manager/restricttenants',
                 new lang_string('restricttenants', 'local_ai_manager'),
                 new lang_string('restricttenantsdesc', 'local_ai_manager'),
@@ -264,5 +273,16 @@ if ($hassiteconfig) {
     $plugins = \core_plugin_manager::instance()->get_plugins_of_type('aipurpose');
     foreach ($plugins as $plugin) {
         $plugin->load_settings($ADMIN, 'aipurposeplugins', $hassiteconfig);
+    }
+
+    if (is_siteadmin()) {
+        $ADMIN->add(
+            'local_ai_manager_settings',
+            new admin_category('aivecstoreplugins', new lang_string('subplugintype_aivecstore_plural', 'local_ai_manager'))
+        );
+        $plugins = \core_plugin_manager::instance()->get_plugins_of_type('aivecstore');
+        foreach ($plugins as $plugin) {
+            $plugin->load_settings($ADMIN, 'aivecstoreplugins', $hassiteconfig);
+        }
     }
 }
