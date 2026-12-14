@@ -36,7 +36,6 @@ require_login();
 
 global $CFG, $DB, $OUTPUT, $PAGE, $USER;
 
-
 $enabletenant = optional_param('enabletenant', 'not_set', PARAM_ALPHANUM);
 
 $url = new moodle_url('/local/ai_manager/tenant_config.php');
