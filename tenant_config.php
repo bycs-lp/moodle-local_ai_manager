@@ -36,7 +36,6 @@ require_login();
 
 global $CFG, $DB, $OUTPUT, $PAGE, $USER;
 
-$PAGE->add_body_class('limitcontentwidth');
 
 $enabletenant = optional_param('enabletenant', 'not_set', PARAM_ALPHANUM);
 
