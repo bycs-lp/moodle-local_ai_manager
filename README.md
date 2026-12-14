@@ -9,11 +9,12 @@ CARE: Currently, plugins requiring the moodle AI subsystem are not compatible wi
 Key features are:
 
 - Multi-tenancy
-- Two subplugin types
+- Three subplugin types
     - *AI tool* (Namespace prefix `aitool`): A subplugin of this type basically connects an external AI tool like ChatGPT, Google Gemini, Dall-E, Ollama etc. to the moodle instance.
     - *AI purpose* (Namespace prefix `aipurpose`): This subplugin defines a purpose which is being used. For each purpose which is being used by frontend plugins you can define a different AI tool to be used, and you can even differentiate for different roles.
+    - *Vector store* (Namespace prefix `aivecstore`, directory `vectorstores/`): connects a vector database (Qdrant, PostgreSQL with pgvector) used for retrieval augmented generation (RAG), see `local_ai_content`.
 - Customizability due to the provisioning of hooks that can be used to customize the
-handling of the tenants in your moodle instance
+handling of the tenants in your moodle instance and to add context (for example retrieved content of sources) to AI requests
 - API functions both on PHP and JS side for connecting frontend plugins like:
   - Chatbot (https://github.com/mebis-lp/moodle-block_ai_chat)
   - AI text question type (https://github.com/marcusgreen/moodle-qtype_aitext)
@@ -34,31 +35,39 @@ Currently supported AI tools:
 - OpenAI ChatGPT (also via Azure)
 - OpenAI TTS (also via Azure)
 - OpenAI Dall-E (also via Azure)
+- OpenAI embeddings (also via Azure)
 - Google Gemini
 - Google Synthesize (text to speech)
 - Google Imagen 3 (via Vertex AI)
 - Ollama
-- Telli (Service for German schools)
+- Telli (Service for German schools, incl. embedding models)
 
 Currently available AI purposes:
+- Agent
 - Chat
 - Feedback
 - Image generation
 - Image to text
+- Question generation
 - Single prompt
 - Translate
 - Text to speech
+- Internal purposes, only used by other plugins/purposes on the server side: Embedding, Search query
+
+Currently available vector stores:
+- Qdrant
+- PostgreSQL with pgvector
 
 #  Tenants and accessing tenant config pages
 
-Once installed, the local_ai_manager plugin will register a navigation node in the primary navigation. If you do not want this, you can disable the navigation node by an admin setting of the local_ai_manager plugin. By clicking on the navigation node you will be redirected to the main configuration page of your tenant. For accessing the tenant config pages, you will need to have either the capability `local/ai_manager:manage` on the tenant context (system context by default, but can be customized by a hook) or `local/ai_manager:managetenents` on the system context.
+Once installed, the local_ai_manager plugin will register a navigation node in the primary navigation. If you do not want this, you can disable the navigation node by an admin setting of the local_ai_manager plugin. By clicking on the navigation node you will be redirected to the main configuration page of your tenant. For accessing the tenant config pages, you will need to have either the capability `local/ai_manager:manage` on the tenant context (system context by default, but can be customized by a hook) or `local/ai_manager:managetenants` on the system context.
 
 The selected tenant is being determined by the current user's configured tenant user field (which is an admin setting, currently you currently can select between `institution` (default) and `department`). If the field is empty for your user, this means that the "default tenant" is being used. If you want to make configurations for a different tenant than the one which is being automatically determined by the user field, you can just use the deeplink https://your_moodle_site.com/local/ai_manager/tenant_config.php?tenant=YOUR_TENANT_IDENTIFIER. Of course, you will need sufficient capabilities for being able to use that. 
 
 
 ## Requirements
 
-As this plugin makes heavy usage of the hooks and dependency injection, you need at least Moodle 4.4 for running this plugin.
+This plugin requires at least Moodle 5.0.1 (supported: Moodle 5.0 - 5.3).
 
 ## Installing via uploaded ZIP file ##
 
@@ -82,6 +91,20 @@ Alternatively, you can run
     $ php admin/cli/upgrade.php
 
 to complete the installation from the command line.
+
+## Credits ##
+
+Many thanks to the following people, who contributed to the AI sources (RAG) in different roles at MoodleMoot DACH
+2026 and partly already before:
+
+- Anja Astafiev
+- Michael Hughes
+- Julia Lee
+- Paola Maneggia
+- David Pesce
+
+Special thanks to Michael Hughes, who already provided an architecture proposal and a proof-of-concept pull request
+beforehand.
 
 ## License ##
 

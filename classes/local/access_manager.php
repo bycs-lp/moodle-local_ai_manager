@@ -17,6 +17,7 @@
 namespace local_ai_manager\local;
 
 use local_ai_manager\base_instance;
+use local_ai_manager\base_vecstore_instance;
 
 /**
  * Class for managing the configuration of tenants.
@@ -183,5 +184,34 @@ class access_manager {
             return has_capability('local/ai_manager:manage', $this->tenantfactory->get()->get_context());
         }
         return false;
+    }
+
+    /**
+     * Helper function to determine if the current user has the capability to manage a vector store instance.
+     *
+     * @param base_vecstore_instance $instance The vector store instance the capability should be checked for
+     * @return bool true if the current user is allowed to manage the instance
+     */
+    public function can_manage_vecstoreinstance(base_vecstore_instance $instance) {
+        if ($instance->is_global()) {
+            // Global vector stores contain sensitive data like endpoints and credentials, so tenant managers must not manage them.
+            return has_capability('local/ai_manager:manageglobalvecstores', \context_system::instance());
+        }
+        return $this->can_create_vecstoreinstance(new tenant($instance->get_tenant()));
+    }
+
+    /**
+     * Helper function to determine if the current user is allowed to create (non-global) vector store instances for a tenant.
+     *
+     * @param tenant $tenant the tenant the vector store instance should belong to
+     * @return bool true if the current user is allowed to create vector store instances for the tenant
+     */
+    public function can_create_vecstoreinstance(tenant $tenant): bool {
+        global $USER;
+        if (has_capability('local/ai_manager:managetenants', \context_system::instance())) {
+            return true;
+        }
+        return $this->is_tenant_manager($USER->id, $tenant)
+            && has_capability('local/ai_manager:managevecstores', $tenant->get_context());
     }
 }

@@ -88,4 +88,27 @@ final class utils_test extends \advanced_testcase {
         $this->assertEquals($modelcount, $DB->count_records('local_ai_manager_model'));
         $this->assertEquals($connectorcount, $DB->count_records('local_ai_manager_model_connector'));
     }
+
+    /**
+     * The import takes over the minimum similarity of the embedding models, models without value get none.
+     */
+    public function test_import_models_from_json_minsimilarity(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        // Start from an empty catalogue, so the import inserts all models.
+        $DB->delete_records('local_ai_manager_model_connector');
+        $DB->delete_records('local_ai_manager_model');
+        utils::import_models_from_json();
+
+        $this->assertSame(0.4, model::get_by_name('text-embedding-3-small')->get_minsimilarity());
+        $this->assertSame(0.48, model::get_by_name('BAAI/bge-m3')->get_minsimilarity());
+        $this->assertNull(model::get_by_name('gpt-4o')->get_minsimilarity());
+
+        // The value survives storing and loading, null removes it.
+        $model = model::get_by_name('BAAI/bge-m3');
+        $model->set_minsimilarity(null);
+        $model->store();
+        $this->assertNull(model::get_by_name('BAAI/bge-m3')->get_minsimilarity());
+    }
 }

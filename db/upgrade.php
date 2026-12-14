@@ -432,5 +432,88 @@ function xmldb_local_ai_manager_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026113001, 'local', 'ai_manager');
     }
 
+    if ($oldversion < 2026120100) {
+        // Add the embedding capability field to the model table.
+        $table = new xmldb_table('local_ai_manager_model');
+        $field = new xmldb_field('embedding', XMLDB_TYPE_INTEGER, '1', null, null, null, null, 'stt');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Add the minimum similarity of relevant matches of embedding models to the model table.
+        $field = new xmldb_field('minsimilarity', XMLDB_TYPE_NUMBER, '4, 3', null, null, null, null, 'embedding');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Import the embedding models, which need the embedding and minsimilarity fields.
+        \local_ai_manager\local\utils::import_models_from_json();
+
+        // The import skips existing models: BAAI/bge-m3 has been imported before with wrong flags (text generation,
+        // deprecated, temperature), and when upgrading from versions before 2026113001 the previous step has already
+        // imported all embedding models without the embedding and minsimilarity fields.
+        $models = json_decode(
+            file_get_contents($CFG->dirroot . '/local/ai_manager/db/models.json'),
+            true,
+            flags: JSON_THROW_ON_ERROR
+        );
+        foreach ($models as $model) {
+            if (empty($model['embedding'])) {
+                continue;
+            }
+            $DB->execute(
+                "UPDATE {local_ai_manager_model}
+                    SET embedding = 1, textgeneration = :textgeneration, deprecated = :deprecated, temperature = NULL,
+                        minsimilarity = :minsimilarity
+                  WHERE name = :name",
+                [
+                    'textgeneration' => (int) ($model['textgeneration'] ?? 1),
+                    'deprecated' => (int) ($model['deprecated'] ?? 0),
+                    // Not every embedding model has a known minimum similarity.
+                    'minsimilarity' => $model['minsimilarity'] ?? null,
+                    'name' => $model['name'],
+                ],
+            );
+        }
+
+        // Create the table storing the vector store instances.
+        $table = new xmldb_table('local_ai_manager_vecstore');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('name', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('tenant', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('vecstore', XMLDB_TYPE_CHAR, '50', null, null, null, null);
+        $table->add_field('isglobal', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('endpoint', XMLDB_TYPE_CHAR, '1000', null, null, null, null);
+        $table->add_field('username', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('secret', XMLDB_TYPE_TEXT, null, null, null, null, null);
+        $table->add_field('collection', XMLDB_TYPE_CHAR, '255', null, null, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_index('tenant', XMLDB_INDEX_NOTUNIQUE, ['tenant']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // Create the table storing the collections of the vector store instances, one per embedding model.
+        $table = new xmldb_table('local_ai_manager_collection');
+        $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+        $table->add_field('vecstoreid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('embeddingmodel', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('collection', XMLDB_TYPE_CHAR, '255', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('dimensions', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+        $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+        $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+        $table->add_key('vecstoreid', XMLDB_KEY_FOREIGN, ['vecstoreid'], 'local_ai_manager_vecstore', ['id']);
+        $table->add_index('vecstoreid_embeddingmodel', XMLDB_INDEX_UNIQUE, ['vecstoreid', 'embeddingmodel']);
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+
+        // AI manager savepoint reached.
+        upgrade_plugin_savepoint(true, 2026120100, 'local', 'ai_manager');
+    }
+
     return true;
 }

@@ -5,11 +5,11 @@
 The aitool subplugins are also referred to *connector* plugins - they are similar to the provider plugins of the core_ai subsystem. The aitool subplugins are the connectors to the external AI systems, handling the configuration and the actual communication with the external AI system.
 
 Currently available aitool subplugins (connectors) are:
-- the OpenAI connectors: *chatgpt*, *dalle*, *openaitts*, all of them also support Azure OpenAI
+- the OpenAI connectors: *chatgpt*, *dalle*, *openaitts*, *openaiembedding* (embeddings for the internal purpose *embedding*), all of them also support Azure OpenAI
 - the Google connectors: *gemini*, *googlesynthesize*, *imagen*
 - Other connectors:
     - *ollama*: connector for ollama instances that are accessible with Bearer token authentication and via HTTPS
-    - *telli*: connector providing different models (text, image generation etc.) for German schools
+    - *telli*: connector providing different models (text, image generation, text to speech, embeddings etc.) for German schools
 
 You can define different connector *instances* (referred to "AI tool" in the frontend) which basically are configurations of a connector. For example, you can define a "chatgpt 4o precise" instance which uses the chatgpt connector, sets the model to use "gpt-4o" and is configured to use a very low value for the temperature parameter. Besides that you can just define another instance "chatgpt 4o creative" that also uses "gpt-4o" as model, but with a higher temperature parameter. You then can define which instance should be used for which purpose, for example purpose *feedback* should use "chatgpt 4o precise", purpose *chat* should use "chatgpt 4o creative".
 
@@ -42,7 +42,7 @@ Navigation path: *Site administration* -> *Plugins* -> *Local plugins* -> *AI ma
 To make models available for your connector:
 - create or update model entries in the model management page,
 - assign your connector in the model's connector selection,
-- set capability flags (`textgeneration`, `vision`, `imggen`, `tts`, `stt`) according to what the model supports.
+- set capability flags (`textgeneration`, `vision`, `imggen`, `tts`, `stt`, `embedding`) according to what the model supports (embedding models additionally have an optional minimum similarity `minsimilarity`).
 
 This information is stored in `local_ai_manager_model` and `local_ai_manager_model_connector`.
 
@@ -83,17 +83,21 @@ To understand what methods need to be overwritten, here comes a description of e
 
 - `execute_prompt_completion(StreamInterface $result, \local_ai_manager\request_options $requestoptions): \local_ai_manager\local\prompt_response` (**abstract function, needs to be implemented**)
 
-  This method processes the response from the AI service. It decodes the JSON response, extracts the generated image data (base64 encoded), saves the image as a file in Moodle's file storage, and returns a `prompt_response` object containing the file URL and usage information.
+  This method processes the response from the AI service. It reads and decodes the response, extracts the generated content (text, or for example an image which is saved as a file in Moodle's file storage) and returns a `prompt_response` object containing the content and usage information (or an error response created with `prompt_response::create_from_error()`).
 
-- `get_headers(): array`
+- `get_headers(): array` (protected)
 
   Defines the headers to be sent with the API request in an associative array, for example `['Content-Type' => 'application/json']`. The base method already implements typical correct headers. Have a look at `\local_ai_manager\base_connector::get_headers` to see if you need to overwrite this method.
+
+- `get_endpoint_url(): string` (protected)
+
+  Returns the endpoint URL; by default the endpoint configured in the instance.
 
 - `get_available_options(): array`
 
   Defines the configurable options available to the user for this connector. For example, it defines the available image sizes for DALL-E and GPT-image models. You are not completely free in which options can be used, this is being defined by the purpose you want your model to use. Have a look at the purpose class you want to use your model with. For examples, have a look at the connector classes `\aitool_googlesynthesize\connector` and `\aitool_dalle\connector` and the associated functions in the purpose classes `\aipurpose_tts\purpose::get_additional_purpose_options` and `\aipurpose_imggen\purpose::get_additional_purpose_options`.
 
-- `get_custom_error_message(int $code, ?ClientExceptionInterface $exception = null): string`
+- `get_custom_error_message(int $code, ?ClientExceptionInterface $exception = null): string` (protected)
 
   This function allows you to improve error messages. Based on the return status codes the `\local_ai_manager\manager` class already returns some general error messages to the user. However, sometimes APIs return additional information that developers want to extract from the response. In case you don't want to customize the message, return an empty string. If you want to customize the message, return the (localized) message as string. See \aitool_dalle\connector for an example.
 
@@ -101,9 +105,9 @@ To understand what methods need to be overwritten, here comes a description of e
 
   Returns the unit which is being used by this connector, in this case `\local_ai_manager\local\unit::COUNT`. Currently, only two different units are supported: `\local_ai_manager\local\unit::COUNT` and `\local_ai_manager\local\unit::TOKEN`.
 
-- `get_allowed_mimetypes(): array`
+- `allowed_mimetypes(): array`
 
-  Returns an array of allowed MIME types for the models that support images to be sent along a prompt.
+  Returns an array of allowed MIME types for the models that support files (e.g. images) to be sent along a prompt. The default reads them from the model of the instance (field `mimetypes` of `local_ai_manager_model`, maintained in the model management).
 
 - `has_customvalue1(): bool`
 
@@ -125,9 +129,9 @@ The instance class is basically a wrapper class for the configuration data and o
 
 The `\aitool_YOURAITOOLPLUGINNAME\instance` class has to extend the `\local_ai_manager\base_instance` class. By overwriting some of the methods, a connector developer can customize the moodle form when adding an AI tool in the frontend.
 
-Currently, there are also two traits (`\local_ai_manager\local\aitool_option_temperature` and `\local_ai_manager\local\aitool_option_azure`) providing some methods to avoid code duplication, because both the temperature parameter as well as the usage of Azure can be used by multiple connectors.
+Currently, there are also some helper classes (`\local_ai_manager\local\aitool_option_temperature`, `\local_ai_manager\local\aitool_option_azure`, `\local_ai_manager\local\aitool_option_vertexai`) providing static methods to avoid code duplication, because for example both the temperature parameter as well as the usage of Azure can be used by multiple connectors.
 
-The table `local_ai_manager_instance` contains has five columns *customvalue1*, *customvalue2*, *customvalue3*, *customvalue4* and *customvalue5* of type text. Connector developers are free to use these columns to store and retrieve additional configuration options and make use of it from inside the connector class without having to define and use separate database tables for the connector plugin.
+The table `local_ai_manager_instance` has five columns *customfield1*, *customfield2*, *customfield3*, *customfield4* and *customfield5* of type text. Connector developers are free to use these columns to store and retrieve additional configuration options and make use of it from inside the connector class without having to define and use separate database tables for the connector plugin.
 
 The class contains setter and getter for all the attributes that are mapped to the columns in the table `local_ai_manager_instance`.
 
@@ -149,4 +153,4 @@ AI tools tend to provide OpenAI compatible APIs. In this case you probably want 
 
 The following patterns could help achieve that:
 - Instead of inheriting from `\local_ai_manager\base_connector` you also can inherit from `\aitool_chatgpt\connector` and just overwrite the necessary methods (e.g., `::get_endpoint_url`). Don't forget to declare the dependency on the plugin `aitool_chatgpt` in the `version.php` file in this case.
-- You can also use a wrapper pattern like in `\aitool_telli\connector` to avoid code duplication. Don't forget to declare the dependencies on the used plugins in the `version.php` file in this case.
+- You can also use a wrapper pattern like in `\aitool_telli\connector` (which wraps `chatgpt`, `dalle`, `openaitts` or `openaiembedding` depending on the model of the instance) to avoid code duplication. Don't forget to declare the dependencies on the used plugins in the `version.php` file in this case.

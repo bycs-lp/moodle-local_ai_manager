@@ -103,4 +103,91 @@ final class request_options_test extends \advanced_testcase {
         );
         $this->assertSame($items, $requestoptions->get_options()['items']);
     }
+
+    /**
+     * Data provider for test_construct_sanitizes_registered_option.
+     *
+     * @return array Datasets with the submitted ids and the expected sanitized value.
+     */
+    public static function construct_sanitizes_registered_option_provider(): array {
+        return [
+            'valid_sequence' => ['ids' => '1,2,3', 'expected' => '1,2,3'],
+            'single_id' => ['ids' => '42', 'expected' => '42'],
+            'whitespace_is_removed' => ['ids' => '1, 2 ,3', 'expected' => '1,2,3'],
+            'sql_injection_is_stripped' => ['ids' => '1); DROP TABLE mdl_user; --', 'expected' => '1'],
+            'html_is_stripped' => ['ids' => '<script>alert(1)</script>', 'expected' => '1'],
+            'negative_and_decimal_numbers_are_stripped' => ['ids' => '-1,2.5', 'expected' => '1,25'],
+            'letters_only_result_in_empty_string' => ['ids' => 'abc', 'expected' => ''],
+        ];
+    }
+
+    /**
+     * Test that an option registered via the additional_request_options hook is cleaned according to its type.
+     *
+     * @param string $ids The submitted option of type PARAM_SEQUENCE.
+     * @param string $expected The expected sanitized option.
+     */
+    #[DataProvider('construct_sanitizes_registered_option_provider')]
+    public function test_construct_sanitizes_registered_option(string $ids, string $expected): void {
+        $this->use_request_option_hooks();
+        $requestoptions = new request_options(
+            new base_purpose(),
+            \core\context\system::instance(),
+            'block_ai_chat',
+            ['ids' => $ids]
+        );
+
+        $this->assertSame($expected, $requestoptions->get_options()['ids']);
+    }
+
+    /**
+     * Data provider for test_construct_registered_option_validation.
+     *
+     * @return array Datasets with the submitted options and whether they are valid.
+     */
+    public static function construct_registered_option_validation_provider(): array {
+        return [
+            'positive' => ['options' => ['limit' => 50000], 'valid' => true],
+            'zero' => ['options' => ['limit' => 0], 'valid' => false],
+            'negative' => ['options' => ['limit' => -10], 'valid' => false],
+            'without_validator' => ['options' => ['ids' => ''], 'valid' => true],
+            'not_registered' => ['options' => ['unknown' => 1], 'valid' => false],
+        ];
+    }
+
+    /**
+     * Test that options registered via the additional_request_options hook are validated by the registering plugin.
+     *
+     * @param array $options The submitted options.
+     * @param bool $valid Whether the options are valid.
+     */
+    #[DataProvider('construct_registered_option_validation_provider')]
+    public function test_construct_registered_option_validation(array $options, bool $valid): void {
+        $this->use_request_option_hooks();
+        if (!$valid) {
+            $this->expectException(\coding_exception::class);
+        }
+        // A purpose overriding validate_purpose_options must not be able to skip the validation of the registered options.
+        $requestoptions = new request_options(
+            new array_option_purpose(),
+            \core\context\system::instance(),
+            'block_ai_chat',
+            $options
+        );
+
+        $this->assertSame($options, array_intersect_key($requestoptions->get_options(), $options));
+    }
+
+    /**
+     * Replaces the hook manager by one only knowing the test listeners registering the options "ids" and "limit".
+     */
+    private function use_request_option_hooks(): void {
+        global $CFG;
+        \core\di::set(
+            \core\hook\manager::class,
+            \core\hook\manager::phpunit_get_instance([
+                'local_ai_manager' => $CFG->dirroot . '/local/ai_manager/tests/fixtures/request_option_hooks.php',
+            ]),
+        );
+    }
 }
