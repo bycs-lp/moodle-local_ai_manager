@@ -104,7 +104,7 @@ class vecstoretable implements renderable, templatable {
                 // Site administrators setting a global vector store as primary force it as primary of all tenants.
                 'setsglobalprimary' => $setsglobalprimary,
                 'globalprimaryconfirmtitle' => $setsglobalprimary
-                    ? get_string('vecstoreglobalprimaryheading', 'local_ai_manager', $instancename)
+                    ? get_string('vecstoreglobalprimaryheading', 'local_ai_manager')
                     : null,
                 'globalprimaryconfirmcontent' => $setsglobalprimary
                     ? get_string('vecstoreglobalprimaryconfirm', 'local_ai_manager', $instancename)

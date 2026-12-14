@@ -396,11 +396,10 @@ $string['vecstoreerror_query'] = 'The similarity search in the vector database f
 $string['vecstoreerror_storeembeddings'] = 'The embeddings could not be stored in the vector database.';
 $string['vecstoreglobal'] = 'Global';
 $string['vecstoreglobaldesc'] = 'Make this vector database available for all tenants. Tenant managers can set it as primary vector database of their tenant, but cannot view or change its configuration. If a site administrator sets it as primary vector database, it becomes the primary vector database of all tenants.';
-$string['vecstoreglobalprimaryconfirm'] = '<p>The vector database "{$a}" will become the primary vector database of <strong>all tenants</strong>. Course contents of all tenants will only be indexed in this vector database from now on.</p>
-<p>The primary vector databases currently set by the tenants are reset to normal vector databases. Tenant managers cannot set another primary vector database as long as "{$a}" is the primary vector database of all tenants. Contents already indexed in other vector databases stay searchable there until they are indexed again, then they are moved to "{$a}".</p>
-<p>To release it again, disable its vector database backend, remove the "Global" flag or delete the vector database. Afterwards every tenant has to set its primary vector database again.</p>';
+$string['vecstoreglobalprimaryconfirm'] = '<p>"{$a}" will replace the primary vector databases of <strong>all tenants</strong>. Tenant managers cannot change this. Contents already indexed elsewhere are moved to "{$a}" when they are indexed again.</p>
+<p>To release it, disable its backend, remove its "Global" flag or delete it.</p>';
 $string['vecstoreglobalprimaryformdesc'] = 'This vector database is the primary vector database of all tenants. Removing the "Global" flag releases it, afterwards every tenant has to set its primary vector database again.';
-$string['vecstoreglobalprimaryheading'] = 'Set "{$a}" as primary vector database of all tenants';
+$string['vecstoreglobalprimaryheading'] = 'Set as primary for all tenants?';
 $string['vecstoreglobalprimaryinfo'] = 'The vector database "{$a}" is set as primary vector database of all tenants by the site administration. Course contents are only indexed in this vector database.';
 $string['vecstoreglobalprimaryinfo_admin'] = 'The vector database "{$a}" is the primary vector database of all tenants. Course contents of all tenants are only indexed in this vector database. To release it, disable its vector database backend, remove its "Global" flag or delete it.';
 $string['vecstoreglobalprimaryset'] = 'Set "{$a}" as the primary vector database of all tenants';
