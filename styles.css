@@ -119,10 +119,6 @@
     width: 100%;
 }
 
-body.path-local-ai_manager .secondary-navigation {
-    padding-bottom: 3.5rem;
-}
-
 body.limitcontentwidth #page-content {
     max-width: 1000px;
     margin: 0 auto;

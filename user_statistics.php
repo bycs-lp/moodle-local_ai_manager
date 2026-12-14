@@ -24,7 +24,6 @@
  */
 
 use local_ai_manager\local\tenant_config_output_utils;
-use local_ai_manager\output\tenantnavbar;
 
 require_once(dirname(__FILE__) . '/../../config.php');
 require_login();
@@ -39,8 +38,6 @@ $tenant = \core\di::get(\local_ai_manager\local\tenant_factory::class)->get();
 require_capability('local/ai_manager:viewuserstatistics', $tenant->get_context());
 
 echo $OUTPUT->header();
-$tenantnavbar = new tenantnavbar('user_statistics.php');
-echo $OUTPUT->render($tenantnavbar);
 
 echo $OUTPUT->heading(get_string('userstatistics', 'local_ai_manager'), 2, 'text-center pb-3');
 if (!empty($purpose)) {

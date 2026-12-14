@@ -78,7 +78,9 @@ class tenant_config_output_utils {
         $PAGE->set_title($strtitle);
         $PAGE->set_heading($strtitle);
         $PAGE->navbar->add($strtitle);
-        $PAGE->set_secondary_navigation(false);
+        $secondarynav = new \local_ai_manager\navigation\views\tenant_secondary($PAGE);
+        $secondarynav->initialise();
+        $PAGE->set_secondarynav($secondarynav);
 
         if (!$tenant->is_tenant_allowed()) {
             throw new \moodle_exception('exception_tenantnotallowed', 'local_ai_manager');

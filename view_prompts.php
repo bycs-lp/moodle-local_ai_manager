@@ -28,7 +28,6 @@ use local_ai_manager\form\context_selector_form;
 use local_ai_manager\local\tenant_factory;
 use local_ai_manager\local\tenant;
 use local_ai_manager\local\view_prompts_table;
-use local_ai_manager\output\tenantnavbar;
 
 require_once(dirname(__FILE__) . '/../../config.php');
 require_login();
@@ -69,7 +68,11 @@ $strtitle = get_string('viewprompts', 'local_ai_manager');
 $PAGE->set_title($strtitle);
 $PAGE->set_heading($strtitle);
 $PAGE->navbar->add($strtitle);
-if ($context->contextlevel !== CONTEXT_COURSE) {
+if ($accessmanager->is_tenant_manager() && $context->id === $tenant->get_context()->id) {
+    $secondarynav = new \local_ai_manager\navigation\views\tenant_secondary($PAGE);
+    $secondarynav->initialise();
+    $PAGE->set_secondarynav($secondarynav);
+} else if ($context->contextlevel !== CONTEXT_COURSE) {
     $PAGE->set_secondary_navigation(false);
 }
 
@@ -84,10 +87,6 @@ if ($contextselectorform->is_cancelled()) {
     redirect($returnurl);
 } else {
     echo $OUTPUT->header();
-    if ($accessmanager->is_tenant_manager() && $context->id === $tenant->get_context()->id) {
-        $tenantnavbar = new tenantnavbar('view_prompts.php');
-        echo $OUTPUT->render($tenantnavbar);
-    }
 
     $contextselectorform->set_data(['contextid' => $context->id]);
     $contextselectorform->display();

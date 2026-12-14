@@ -24,7 +24,6 @@
  */
 
 use local_ai_manager\local\userinfo;
-use local_ai_manager\output\tenantnavbar;
 
 require_once(dirname(__FILE__) . '/../../config.php');
 require_login();
@@ -39,8 +38,6 @@ $tenant = \core\di::get(\local_ai_manager\local\tenant_factory::class)->get();
 require_capability('local/ai_manager:viewstatistics', $tenant->get_context());
 
 echo $OUTPUT->header();
-$tenantnavbar = new tenantnavbar('statistics.php');
-echo $OUTPUT->render($tenantnavbar);
 
 $baseurl = new moodle_url('/local/ai_manager/statistics.php', ['tenant' => $tenant->get_identifier()]);
 

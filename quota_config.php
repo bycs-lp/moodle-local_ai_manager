@@ -30,7 +30,6 @@ use local_ai_manager\form\quota_config_form;
 use local_ai_manager\local\config_manager;
 use local_ai_manager\local\userinfo;
 use local_ai_manager\local\userusage;
-use local_ai_manager\output\tenantnavbar;
 
 require_once(dirname(__FILE__) . '/../../config.php');
 require_login();
@@ -73,8 +72,6 @@ if ($quotaconfigform->is_cancelled()) {
     redirect($PAGE->url, get_string('configsaved', 'repository'));
 } else {
     echo $OUTPUT->header();
-    $tenantnavbar = new tenantnavbar('quota_config.php');
-    echo $OUTPUT->render($tenantnavbar);
 
     echo $OUTPUT->heading(get_string('quotaconfig', 'local_ai_manager'), 2, 'text-center');
     echo html_writer::div(get_string('quotadescription', 'local_ai_manager'), 'text-center mb-4');
