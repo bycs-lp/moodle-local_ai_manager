@@ -32,6 +32,7 @@ $string['ai_manager:manage'] = 'Configure AI manager settings for a tenant';
 $string['ai_manager:manageglobalvecstores'] = 'Manage vector databases available for all tenants';
 $string['ai_manager:managemodels'] = 'Manage system-wide AI model definitions';
 $string['ai_manager:managetenants'] = 'Configure AI manager settings for all tenants';
+$string['ai_manager:managevecstores'] = 'Create and manage own vector databases of a tenant';
 $string['ai_manager:managevertexcache'] = 'Get and change the configuration of the Google Vertex AI caching status';
 $string['ai_manager:use'] = 'Use the AI manager. Required if a user wants to use the AI manager and any services provided by it.';
 $string['ai_manager:viewprompts'] = 'View prompts of users';

@@ -123,6 +123,7 @@ class vecstoretable implements renderable, templatable {
 
         return (object) [
             'tenant' => $tenant->get_identifier(),
+            'cancreate' => $accessmanager->can_create_vecstoreinstance($tenant),
             'hasbackends' => !empty($addoptions),
             'addoptions' => $addoptions,
             'vecstores' => $vecstores,

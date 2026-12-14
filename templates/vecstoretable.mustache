@@ -22,6 +22,7 @@
     Example context (json):
     {
         "tenant": "sometenantname",
+        "cancreate": true,
         "hasbackends": true,
         "addoptions": [
             {
@@ -53,6 +54,7 @@
     <div class="d-flex justify-content-between mb-5 align-items-center">
         <div><h3>{{#str}} currentlyusedvecstores, local_ai_manager {{/str}}</h3></div>
         <div>
+            {{#cancreate}}
             {{#hasbackends}}
                 <div class="dropdown">
                     <button class="btn btn-primary dropdown-toggle" type="button" id="local_ai_manager-vecstoreadd_button"
@@ -69,6 +71,7 @@
             {{^hasbackends}}
                 <span class="text-muted">{{#str}} novecstorebackends, local_ai_manager {{/str}}</span>
             {{/hasbackends}}
+            {{/cancreate}}
         </div>
     </div>
     {{#noprimary}}

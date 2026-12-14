@@ -93,6 +93,9 @@ if (!empty($id)) {
     if (empty($vecstorename) || !in_array($vecstorename, \local_ai_manager\plugininfo\aivecstore::get_enabled_plugins())) {
         throw new moodle_exception('exception_novalidvecstore', 'local_ai_manager');
     }
+    if (!$accessmanager->can_create_vecstoreinstance($tenant)) {
+        throw new moodle_exception('exception_editinstancedenied', 'local_ai_manager');
+    }
     $vecstoreinstance = $factory->get_new_instance($vecstorename);
 }
 

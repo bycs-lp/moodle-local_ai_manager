@@ -130,7 +130,7 @@ Vector stores (subplugin type `aivecstore`: Qdrant, PostgreSQL with pgvector) st
 - PostgreSQL does not use cURL, so it has its own setting **Blocked database hosts** (`aivecstore_postgres/blockedhosts`) under **Site administration → Plugins → Local plugins → AI Manager → Vector Stores → PostgreSQL (pgvector)** (site administrators only). Syntax, checks and defaults are those of the core cURL blocked hosts list (IPv4/IPv6 addresses and ranges, host names, wildcards; host names resolving to a blocked IP are blocked too, the connection is pinned to the checked address). Ports are not restricted. To use a database in the local network, remove the matching entry (e.g. `10.0.0.0/8`) or narrow it.
 - PostgreSQL: the database administrator has to install the pgvector extension in the database (`CREATE EXTENSION vector;`, requires superuser privileges) before the vector store can be used. Moodle does not create it. The database user needs the right to create tables in the database (or the schema given in the endpoint) and the `USAGE` privilege on the schema the extension is installed in (e.g. `GRANT USAGE ON SCHEMA public TO moodleuser;`), otherwise the type `vector` and its operators cannot be used. This is relevant if the endpoint uses its own schema and the extension lives in another one: the default `USAGE` on `public` may have been revoked on hardened installations.
 - "Test" checks the connection (Postgres: including the pgvector extension and the `USAGE` privilege on its schema), "Set as primary" defines the vector store used for new indexing runs of the tenant. Without a primary vector store sources cannot be indexed.
-- Instances can be tenant specific or global (available for all tenants, capability `local/ai_manager:manageglobalvecstores`). A site administrator can force a global instance as primary vector store of all tenants.
+- Instances can be tenant specific (capability `local/ai_manager:managevecstores`, granted to the manager archetype by default; remove it to prevent tenant managers from creating, editing, testing and deleting their own instances) or global (available for all tenants, capability `local/ai_manager:manageglobalvecstores`). A site administrator can force a global instance as primary vector store of all tenants.
 - Deleting an instance shows its usage (e.g. number of sources) and offers to delete the stored vectors as well.
 - The backend of an existing instance cannot be changed.
 
@@ -146,6 +146,7 @@ Tenant managers can have additional capabilities:
 - `local/ai_manager:viewuserstatistics`: Allows the tenant manager to view user-specific statistics of users in his tenant.
 - `local/ai_manager:viewusernames`: Allows the tenant manager to view the users' names in the user-specific statistics in his tenant.
 - `local/ai_manager:viewusage`: Allows the tenant manager to view the users' usage statistics in the user-specific statistics in his tenant.
+- `local/ai_manager:managevecstores`: Allows the tenant manager to create, edit, test and delete the vector stores of his tenant (see "Vector stores"). Without it he can still choose the primary vector store among the existing ones.
 
 System-wide capabilities:
 - `local/ai_manager:managemodels`: Allows managing system-wide model definitions in "Manage models".
