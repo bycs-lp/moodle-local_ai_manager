@@ -619,7 +619,7 @@ class ai_manager_utils {
             $instance = null;
             try {
                 $instance = $factory->get_connector_instance_by_purpose($purpose, $userinfo->get_role());
-            } catch (\Throwable) {
+            } catch (\local_ai_manager\exception\connector_instance_not_found) {
                 $purposes[] = [
                     'purpose' => $purpose,
                     'available' => self::AVAILABILITY_DISABLED,

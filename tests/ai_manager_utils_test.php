@@ -601,6 +601,15 @@ final class ai_manager_utils_test extends \advanced_testcase {
         aipurpose::enable_plugin('chat', false);
         $chatpurposeconfig = ai_manager_utils::get_ai_config($user, $blockcontextid, null, ['chat'])['purposes'][0];
         $this->assertEquals($chatpurposeconfig['available'], ai_manager_utils::AVAILABILITY_HIDDEN);
+
+        aipurpose::enable_plugin('chat', true);
+        $mockfactory = $this->createMock(connector_factory::class);
+        $mockfactory->method('get_connector_instance_by_purpose')->willThrowException(
+            new \dml_read_exception('Simulated database read failure', 'SELECT 1')
+        );
+        \core\di::set(connector_factory::class, $mockfactory);
+        $this->expectException(\dml_read_exception::class);
+        ai_manager_utils::get_ai_config($user, $blockcontextid, null, ['chat']);
     }
 
     /**
