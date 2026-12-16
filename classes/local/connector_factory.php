@@ -63,6 +63,9 @@ class connector_factory {
         }
         $instancerecord = $DB->get_record('local_ai_manager_instance', ['id' => $id], '*', MUST_EXIST);
         $instanceclassname = '\\aitool_' . $instancerecord->connector . '\\instance';
+        if (!class_exists($instanceclassname)) {
+            throw new \local_ai_manager\exception\connector_instance_not_found($instancerecord->connector);
+        }
         $this->connectorinstance = new $instanceclassname($id);
         return $this->connectorinstance;
     }
