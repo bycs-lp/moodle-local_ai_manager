@@ -41,7 +41,8 @@ class tenant_secondary extends \core\navigation\views\secondary {
         $context = $tenant->get_context();
         $params = ['tenant' => $tenant->get_identifier()];
 
-        // Like the former tab bar: no menu until AI has been enabled for the tenant.
+        // As long as AI is disabled for the tenant, tenant_config.php only shows the switch to enable it,
+        // so there is nothing to navigate to.
         if (!\core\di::get(\local_ai_manager\local\config_manager::class)->is_tenant_enabled()) {
             $this->initialised = true;
             return;
