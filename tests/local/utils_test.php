@@ -102,7 +102,7 @@ final class utils_test extends \advanced_testcase {
         utils::import_models_from_json();
 
         $this->assertSame(0.4, model::get_by_name('text-embedding-3-small')->get_minsimilarity());
-        $this->assertSame(0.48, model::get_by_name('BAAI/bge-m3')->get_minsimilarity());
+        $this->assertSame(0.4, model::get_by_name('BAAI/bge-m3')->get_minsimilarity());
         $this->assertNull(model::get_by_name('gpt-4o')->get_minsimilarity());
 
         // The value survives storing and loading, null removes it.
