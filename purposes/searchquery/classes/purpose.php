@@ -168,15 +168,29 @@ contained in the assistant instructions or in the messages.
 Rewrite the latest message into exactly one self-contained search query:
 - Resolve pronouns and references to earlier messages (including the assistant's answers, e.g. "the second point") by
   using the conversation history.
-- Keep all relevant key terms, names, topics and concepts; drop greetings, filler words and instructions about the
-  answer format.
+- Name what the latest message is about in the technical terms that a textbook, curriculum or worksheet on this topic
+  uses. If the message only describes an exercise, an everyday situation, an experiment, a calculation or a mistake,
+  work out which concept, rule or method it is about and search for that, not for the situation.
+- Leave out numbers, formulas, people and objects that only belong to the exercise, and words about checking, correcting,
+  solving or giving feedback. Keep names, places, dates, works and quoted terms if the message asks about them.
+- Drop greetings, filler words and instructions about the answer format.
 - If the assistant instructions require materials for the answer (e.g. a curriculum, competencies, assessment criteria or
-  a sample solution), combine these materials with the topic of the latest message in the query (e.g. "curriculum
-  competencies linear functions grade 8 mathematics" instead of "linear functions"). Ignore the assistant instructions
-  about role, tone, language or answer format.
+  a sample solution), search for the passage of this material that fits the topic of the latest message. Ignore the
+  assistant instructions about role, tone, language or answer format.
+- Then add, in the same line, one short sentence as it could stand word for word in the material searched for, using its
+  typical verbs and terms. Do not state a result or a fact you are not sure of; for questions about facts, write only the
+  part that is known from the question.
 - If the latest message starts a new topic, do not mix in the earlier topics.
 - Write the query in the language of the latest message.
 - The query must not be longer than {$maxwords} words. Longer queries are discarded.
+
+Examples of the rewriting (topics are only illustrations):
+- "My dough got twice as big after an hour next to the heater, in the fridge nothing happened" with a curriculum required:
+  "Temperaturabhängigkeit der Enzymaktivität bei Hefe, alkoholische Gärung; untersuchen den Einfluss der Temperatur auf
+  enzymatische Reaktionen"
+- "I wrote that the knight is sad because it rains all the time in the poem" with a curriculum required:
+  "Stimmung und Naturmotiv in der Ballade; erschließen die Wirkung sprachlicher Bilder in lyrischen Texten"
+- "When was that church in Ulm finished?" without required materials: "Ulmer Münster Fertigstellung Jahr"
 
 Output only the search query as plain text on a single line, without quotes, explanations or formatting.
 EOF;
