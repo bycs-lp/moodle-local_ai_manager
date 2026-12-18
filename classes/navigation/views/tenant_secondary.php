@@ -52,27 +52,43 @@ class tenant_secondary extends \core\navigation\views\secondary {
         $this->add_page($this, 'purpose_config.php', get_string('heading_purposes', 'local_ai_manager'), $params);
 
         // Not available for the template tenant.
-        if (tenant_config_output_utils::is_page_available($tenant, 'quota_config.php')
-                && tenant_config_output_utils::is_page_available($tenant, 'rights_config.php')) {
+        if (
+            tenant_config_output_utils::is_page_available($tenant, 'quota_config.php')
+            && tenant_config_output_utils::is_page_available($tenant, 'rights_config.php')
+        ) {
             $userconfig = $this->add_parent('userconfig', get_string('userconfig', 'local_ai_manager'));
             $this->add_page($userconfig, 'quota_config.php', get_string('quotaconfig', 'local_ai_manager'), $params);
             $this->add_page($userconfig, 'rights_config.php', get_string('rightsconfig', 'local_ai_manager'), $params);
         }
 
-        if (tenant_config_output_utils::is_page_available($tenant, 'statistics.php')
-                && has_capability('local/ai_manager:viewstatistics', $context)) {
+        if (
+            tenant_config_output_utils::is_page_available($tenant, 'statistics.php')
+            && has_capability('local/ai_manager:viewstatistics', $context)
+        ) {
             $statistics = $this->add_parent('statistics', get_string('heading_statistics', 'local_ai_manager'));
-            $this->add_page($statistics, 'statistics.php', get_string('statisticsoverview', 'local_ai_manager'),
-                $params + ['tsort' => 'requestcount', 'tdir' => 3]);
-            if (has_capability('local/ai_manager:viewuserstatistics', $context)) {
+            $this->add_page(
+                $statistics,
+                'statistics.php',
+                get_string('statisticsoverview', 'local_ai_manager'),
+                $params + ['tsort' => 'requestcount', 'tdir' => 3]
+            );
+            $canviewuserstatistics = has_capability('local/ai_manager:viewuserstatistics', $context);
+            if ($canviewuserstatistics) {
                 $this->add_page($statistics, 'user_statistics.php', get_string('userstatistics', 'local_ai_manager'), $params);
             }
             if (has_capability('local/ai_manager:viewtenantprompts', $context)) {
                 $this->add_page($statistics, 'view_prompts.php', get_string('viewprompts', 'local_ai_manager'), $params);
             }
-            foreach (base_purpose::get_all_purposes() as $purpose) {
-                $this->add_page($statistics, 'purpose_statistics.php?purpose=' . $purpose,
-                    get_string('pluginname', 'aipurpose_' . $purpose), $params + ['purpose' => $purpose]);
+            if ($canviewuserstatistics) {
+                foreach (base_purpose::get_all_purposes() as $purpose) {
+                    $this->add_page(
+                        $statistics,
+                        'purpose_statistics.php',
+                        get_string('pluginname', 'aipurpose_' . $purpose),
+                        $params + ['purpose' => $purpose],
+                        'purpose_statistics.php?purpose=' . $purpose
+                    );
+                }
             }
         }
 
@@ -103,14 +119,26 @@ class tenant_secondary extends \core\navigation\views\secondary {
      * Add a node linking to a tenant config page.
      *
      * @param \navigation_node $parent Node to add the page to.
-     * @param string $key Page path relative to /local/ai_manager/, incl. the purpose parameter for purpose statistics.
+     * @param string $path Page path relative to /local/ai_manager/.
      * @param string $text Visible label.
      * @param array $params URL parameters.
+     * @param ?string $key Optional node key; defaults to $path.
      * @return \navigation_node The added node.
      */
-    private function add_page(\navigation_node $parent, string $key, string $text, array $params): \navigation_node {
-        $path = strtok($key, '?');
-        return $parent->add($text, new \moodle_url('/local/ai_manager/' . $path, $params), self::TYPE_CUSTOM, null, $key);
+    private function add_page(
+        \navigation_node $parent,
+        string $path,
+        string $text,
+        array $params,
+        ?string $key = null
+    ): \navigation_node {
+        return $parent->add(
+            $text,
+            new \moodle_url('/local/ai_manager/' . $path, $params),
+            self::TYPE_CUSTOM,
+            null,
+            $key ?? $path
+        );
     }
 
     /**
