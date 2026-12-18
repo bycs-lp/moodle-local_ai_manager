@@ -155,6 +155,7 @@ final class tenant_secondary_test extends \advanced_testcase {
      */
     public function test_initialise_template_tenant(): void {
         $this->resetAfterTest();
+        $this->redirectHook(\local_ai_manager\hook\custom_tenant::class, fn() => null);
         $this->setAdminUser();
 
         $tenant = new tenant(tenant::TEMPLATE_IDENTIFIER);
