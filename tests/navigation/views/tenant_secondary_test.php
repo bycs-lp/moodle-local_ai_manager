@@ -225,4 +225,27 @@ final class tenant_secondary_test extends \advanced_testcase {
         $this->assertTrue($statistics->isactive);
         $this->assertFalse($secondary->get('tenant_config.php')->isactive);
     }
+
+    /**
+     * Tests that edit_instance.php marks the home node as active.
+     */
+    public function test_initialise_marks_home_active_for_edit_instance(): void {
+        $this->resetAfterTest();
+        $this->redirectHook(\local_ai_manager\hook\custom_tenant::class, fn() => null);
+        $this->setAdminUser();
+
+        $tenant = new tenant('tenanta');
+        \core\di::get(tenant_factory::class)->set($tenant);
+        \core\di::get(config_manager::class)->set_config('tenantenabled', '1');
+
+        $page = new \moodle_page();
+        $page->set_url(new \moodle_url('/local/ai_manager/edit_instance.php', ['tenant' => 'tenanta']));
+        $page->set_context($tenant->get_context());
+
+        $secondary = new tenant_secondary($page);
+        $secondary->initialise();
+
+        $this->assertTrue($secondary->get('tenant_config.php')->isactive);
+        $this->assertFalse($secondary->get('purpose_config.php')->isactive);
+    }
 }

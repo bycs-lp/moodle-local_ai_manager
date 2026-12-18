@@ -143,11 +143,15 @@ class tenant_secondary extends \core\navigation\views\secondary {
 
     /**
      * Highlight the node of the current page and, for dropdown items, its parent.
+     *
+     * Sub pages without a node of their own (edit_instance.php) highlight the node of their parent page.
      */
     private function mark_active_page(): void {
         $key = basename($this->page->url->get_path());
         if ($key === 'purpose_statistics.php') {
             $key .= '?purpose=' . $this->page->url->get_param('purpose');
+        } else if ($key === 'edit_instance.php') {
+            $key = 'tenant_config.php';
         }
         $node = $this->find($key, self::TYPE_CUSTOM);
         if (!$node) {
