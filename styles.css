@@ -207,3 +207,8 @@ body.limitcontentwidth #page-content {
     background-color: var(--bs-info-bg-subtle);
     color: var(--bs-info-text-emphasis);
 }
+
+.local_ai_manager-instancetable-model {
+    min-width: 11rem;
+    overflow-wrap: anywhere;
+}
