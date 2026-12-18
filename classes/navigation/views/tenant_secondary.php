@@ -37,16 +37,16 @@ class tenant_secondary extends \core\navigation\views\secondary {
         $this->id = 'secondary_navigation';
         $this->headertitle = get_string('tenantconfig_heading', 'local_ai_manager');
 
-        $tenant = \core\di::get(tenant_factory::class)->get();
-        $context = $tenant->get_context();
-        $params = ['tenant' => $tenant->get_identifier()];
-
         // As long as AI is disabled for the tenant, tenant_config.php only shows the switch to enable it,
         // so there is nothing to navigate to.
         if (!\core\di::get(\local_ai_manager\local\config_manager::class)->is_tenant_enabled()) {
             $this->initialised = true;
             return;
         }
+
+        $tenant = \core\di::get(tenant_factory::class)->get();
+        $context = $tenant->get_context();
+        $params = ['tenant' => $tenant->get_identifier()];
 
         $this->add_page($this, 'tenant_config.php', get_string('heading_home', 'local_ai_manager'), $params);
         $this->add_page($this, 'purpose_config.php', get_string('heading_purposes', 'local_ai_manager'), $params);

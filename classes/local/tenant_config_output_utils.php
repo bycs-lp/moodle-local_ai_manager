@@ -90,17 +90,17 @@ class tenant_config_output_utils {
     }
 
     /**
-     * Initialise and attach the tenant secondary navigation to the page, or disable it while AI is disabled for the tenant.
+     * Initialise and attach the tenant secondary navigation to the page, or disable it if there is nothing to navigate to.
      *
      * @param \moodle_page $page The page to configure.
      */
     public static function setup_secondary_navigation(\moodle_page $page): void {
-        if (!\core\di::get(config_manager::class)->is_tenant_enabled()) {
+        $secondarynav = new \local_ai_manager\navigation\views\tenant_secondary($page);
+        $secondarynav->initialise();
+        if ($secondarynav->children->count() === 0) {
             $page->set_secondary_navigation(false);
             return;
         }
-        $secondarynav = new \local_ai_manager\navigation\views\tenant_secondary($page);
-        $secondarynav->initialise();
         $page->set_secondarynav($secondarynav);
     }
 }
