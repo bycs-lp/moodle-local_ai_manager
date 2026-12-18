@@ -29,14 +29,11 @@ use local_ai_manager\local\tenant;
 use local_ai_manager\local\tenant_config_output_utils;
 use local_ai_manager\output\instancetable;
 use local_ai_manager\output\tenantenable;
-use local_ai_manager\output\tenantnavbar;
 
 require_once(dirname(__FILE__) . '/../../config.php');
 require_login();
 
 global $CFG, $DB, $OUTPUT, $PAGE, $USER;
-
-$PAGE->add_body_class('limitcontentwidth');
 
 $enabletenant = optional_param('enabletenant', 'not_set', PARAM_ALPHANUM);
 
@@ -78,10 +75,6 @@ $renderer = $PAGE->get_renderer('core');
 echo $OUTPUT->header();
 if ($tenant->is_template_tenant()) {
     echo $OUTPUT->render_from_template('local_ai_manager/templatetenanthint', []);
-}
-if ($configmanager->is_tenant_enabled()) {
-    $tenantnavbar = new tenantnavbar('tenant_config.php');
-    echo $OUTPUT->render($tenantnavbar);
 }
 
 $tenantenable = new tenantenable();

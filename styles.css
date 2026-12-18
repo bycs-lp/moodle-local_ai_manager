@@ -119,10 +119,6 @@
     width: 100%;
 }
 
-body.path-local-ai_manager .secondary-navigation {
-    padding-bottom: 3.5rem;
-}
-
 body.limitcontentwidth #page-content {
     max-width: 1000px;
     margin: 0 auto;
@@ -210,4 +206,9 @@ body.limitcontentwidth #page-content {
 .local_ai_manager-purposeinfo table tr.local_ai_manager-purpose-highlight {
     background-color: var(--bs-info-bg-subtle);
     color: var(--bs-info-text-emphasis);
+}
+
+.local_ai_manager-instancetable-model {
+    min-width: 11rem;
+    overflow-wrap: anywhere;
 }

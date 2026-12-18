@@ -25,10 +25,10 @@
 
 use local_ai_manager\ai_manager_utils;
 use local_ai_manager\form\context_selector_form;
+use local_ai_manager\local\tenant_config_output_utils;
 use local_ai_manager\local\tenant_factory;
 use local_ai_manager\local\tenant;
 use local_ai_manager\local\view_prompts_table;
-use local_ai_manager\output\tenantnavbar;
 
 require_once(dirname(__FILE__) . '/../../config.php');
 require_login();
@@ -64,13 +64,15 @@ $url = new moodle_url('/local/ai_manager/view_prompts.php', ['contextid' => $con
 $PAGE->set_url($url);
 $PAGE->set_context($context);
 $PAGE->set_pagelayout('admin');
-$PAGE->add_body_class('limitcontentwidth');
+$PAGE->add_body_class('limitedwidth');
 
 $strtitle = get_string('viewprompts', 'local_ai_manager');
 $PAGE->set_title($strtitle);
 $PAGE->set_heading($strtitle);
 $PAGE->navbar->add($strtitle);
-if ($context->contextlevel !== CONTEXT_COURSE) {
+if ($accessmanager->is_tenant_manager() && $context->id === $tenant->get_context()->id) {
+    tenant_config_output_utils::setup_secondary_navigation($PAGE);
+} else if ($context->contextlevel !== CONTEXT_COURSE) {
     $PAGE->set_secondary_navigation(false);
 }
 
@@ -85,10 +87,6 @@ if ($contextselectorform->is_cancelled()) {
     redirect($returnurl);
 } else {
     echo $OUTPUT->header();
-    if ($accessmanager->is_tenant_manager() && $context->id === $tenant->get_context()->id) {
-        $tenantnavbar = new tenantnavbar('view_prompts.php');
-        echo $OUTPUT->render($tenantnavbar);
-    }
 
     $contextselectorform->set_data(['contextid' => $context->id]);
     $contextselectorform->display();

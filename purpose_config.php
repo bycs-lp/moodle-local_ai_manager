@@ -27,14 +27,11 @@ use local_ai_manager\base_purpose;
 use local_ai_manager\form\purpose_config_form;
 use local_ai_manager\local\tenant_config_output_utils;
 use local_ai_manager\local\userinfo;
-use local_ai_manager\output\tenantnavbar;
 
 require_once(dirname(__FILE__) . '/../../config.php');
 require_login();
 
 global $CFG, $DB, $OUTPUT, $PAGE, $USER;
-
-$PAGE->add_body_class('limitcontentwidth');
 
 tenant_config_output_utils::setup_tenant_config_page(new moodle_url('/local/ai_manager/purpose_config.php'));
 $tenant = \core\di::get(\local_ai_manager\local\tenant_factory::class)->get();
@@ -64,8 +61,6 @@ if ($purposeconfigform->is_cancelled()) {
     if ($tenant->is_template_tenant()) {
         echo $OUTPUT->render_from_template('local_ai_manager/templatetenanthint', []);
     }
-    $tenantnavbar = new tenantnavbar('purpose_config.php');
-    echo $OUTPUT->render($tenantnavbar);
 
     echo $OUTPUT->heading(get_string('configurepurposes', 'local_ai_manager'), 3, 'text-center');
     echo html_writer::div(get_string('purposesdescription', 'local_ai_manager'), 'text-center mb-4');

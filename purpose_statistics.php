@@ -24,7 +24,6 @@
  */
 
 use local_ai_manager\local\tenant_config_output_utils;
-use local_ai_manager\output\tenantnavbar;
 
 require_once(dirname(__FILE__) . '/../../config.php');
 require_login();
@@ -34,7 +33,9 @@ global $CFG, $DB, $OUTPUT, $PAGE, $SESSION, $USER;
 $purpose = required_param('purpose', PARAM_ALPHANUM);
 $SESSION->local_ai_manager_statistics_purpose = $purpose;
 
-tenant_config_output_utils::setup_tenant_config_page(new moodle_url('/local/ai_manager/purpose_statistics.php'));
+tenant_config_output_utils::setup_tenant_config_page(
+    new moodle_url('/local/ai_manager/purpose_statistics.php', ['purpose' => $purpose])
+);
 
 $tenant = \core\di::get(\local_ai_manager\local\tenant_factory::class)->get();
 require_capability('local/ai_manager:viewuserstatistics', $tenant->get_context());
@@ -44,9 +45,6 @@ if (!in_array($purpose, \local_ai_manager\base_purpose::get_all_purposes())) {
 }
 
 echo $OUTPUT->header();
-$currentpage = 'purpose_statistics.php?purpose=' . $purpose;
-$tenantnavbar = new tenantnavbar($currentpage);
-echo $OUTPUT->render($tenantnavbar);
 
 $baseurl = new moodle_url('/local/ai_manager/purpose_statistics.php', ['purpose' => $purpose]);
 

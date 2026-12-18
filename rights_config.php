@@ -27,7 +27,6 @@ use local_ai_manager\form\rights_config_form;
 use local_ai_manager\local\tenant_factory;
 use local_ai_manager\local\tenant_config_output_utils;
 use local_ai_manager\local\userinfo;
-use local_ai_manager\output\tenantnavbar;
 use local_ai_manager\table\rights_config_table;
 
 require_once(dirname(__FILE__) . '/../../config.php');
@@ -81,8 +80,6 @@ if ($rightsconfigform->is_cancelled()) {
 } else {
     echo $OUTPUT->header();
 
-    $tenantnavbar = new tenantnavbar('rights_config.php');
-    echo $OUTPUT->render($tenantnavbar);
     echo $OUTPUT->heading(get_string('rightsconfig', 'local_ai_manager'), 2, 'text-center');
 
     // Render rights table.

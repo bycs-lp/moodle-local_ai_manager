@@ -87,4 +87,35 @@ final class tenant_config_output_utils_test extends \advanced_testcase {
         $this->expectExceptionMessage(get_string('exception_templatetenantpage', 'local_ai_manager'));
         tenant_config_output_utils::setup_tenant_config_page(new \moodle_url('/local/ai_manager/quota_config.php'));
     }
+
+    /**
+     * Tests that setup_secondary_navigation() disables secondary navigation for a disabled tenant and enables it otherwise.
+     */
+    public function test_setup_secondary_navigation(): void {
+        $this->resetAfterTest();
+        $this->redirectHook(\local_ai_manager\hook\custom_tenant::class, fn() => null);
+        $this->setAdminUser();
+
+        $tenant = new tenant('tenanta');
+        \core\di::get(tenant_factory::class)->set($tenant);
+        $configmanager = \core\di::get(config_manager::class);
+
+        $configmanager->set_config('tenantenabled', '0');
+        $disabledpage = new \moodle_page();
+        $disabledpage->set_url(new \moodle_url('/local/ai_manager/tenant_config.php', ['tenant' => 'tenanta']));
+        $disabledpage->set_context($tenant->get_context());
+        tenant_config_output_utils::setup_secondary_navigation($disabledpage);
+        $this->assertFalse($disabledpage->has_secondary_navigation());
+
+        $configmanager->set_config('tenantenabled', '1');
+        $enabledpage = new \moodle_page();
+        $enabledpage->set_url(new \moodle_url('/local/ai_manager/tenant_config.php', ['tenant' => 'tenanta']));
+        $enabledpage->set_context($tenant->get_context());
+        tenant_config_output_utils::setup_secondary_navigation($enabledpage);
+        $this->assertTrue($enabledpage->has_secondary_navigation());
+        $this->assertInstanceOf(
+            \local_ai_manager\navigation\views\tenant_secondary::class,
+            $enabledpage->secondarynav
+        );
+    }
 }

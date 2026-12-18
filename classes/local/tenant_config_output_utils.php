@@ -72,13 +72,14 @@ class tenant_config_output_utils {
         $PAGE->set_url($url);
         $PAGE->set_context($tenant->get_context());
         $PAGE->set_pagelayout('admin');
+        $PAGE->add_body_class('limitedwidth');
 
         $strtitle = get_string('tenantconfig_heading', 'local_ai_manager');
         $strtitle .= ' (' . $tenant->get_identifier() . ')';
         $PAGE->set_title($strtitle);
         $PAGE->set_heading($strtitle);
         $PAGE->navbar->add($strtitle);
-        $PAGE->set_secondary_navigation(false);
+        self::setup_secondary_navigation($PAGE);
 
         if (!$tenant->is_tenant_allowed()) {
             throw new \moodle_exception('exception_tenantnotallowed', 'local_ai_manager');
@@ -86,5 +87,20 @@ class tenant_config_output_utils {
         if (!self::is_page_available($tenant, basename($url->get_path()))) {
             throw new \moodle_exception('exception_templatetenantpage', 'local_ai_manager');
         }
+    }
+
+    /**
+     * Initialise and attach the tenant secondary navigation to the page, or disable it if there is nothing to navigate to.
+     *
+     * @param \moodle_page $page The page to configure.
+     */
+    public static function setup_secondary_navigation(\moodle_page $page): void {
+        $secondarynav = new \local_ai_manager\navigation\views\tenant_secondary($page);
+        $secondarynav->initialise();
+        if ($secondarynav->children->count() === 0) {
+            $page->set_secondary_navigation(false);
+            return;
+        }
+        $page->set_secondarynav($secondarynav);
     }
 }
