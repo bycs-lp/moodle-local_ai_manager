@@ -142,4 +142,16 @@ final class submit_query_test extends \advanced_testcase {
             json_decode($result['result'], true)['message']
         );
     }
+
+    /**
+     * Tests that purposes with unformatted output cannot be requested by clients.
+     */
+    public function test_execute_rejects_server_side_only_purpose(): void {
+        $this->resetAfterTest();
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $result = submit_query::execute('rawtext', 'Hello', 'block_ai_chat', SYSCONTEXTID, '');
+
+        $this->assertSame(403, $result['code']);
+    }
 }

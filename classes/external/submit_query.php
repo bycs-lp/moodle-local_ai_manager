@@ -96,7 +96,8 @@ class submit_query extends external_api {
         try {
             // Internal purposes must only be used by server side code, otherwise clients could bypass the restrictions
             // (for example request limits or the course AI control center) applying to the purposes which use them.
-            if (\core\di::get(connector_factory::class)->get_purpose_by_purpose_string($purpose)->is_internal()) {
+            // Purposes with unformatted output must not reach the browser without the cleaning of the calling plugin.
+            if (\core\di::get(connector_factory::class)->get_purpose_by_purpose_string($purpose)->is_server_side_only()) {
                 return [
                     'code' => 403,
                     'string' => 'error',

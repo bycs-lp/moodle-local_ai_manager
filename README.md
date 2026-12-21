@@ -49,6 +49,8 @@ Currently available AI purposes:
 - Image generation
 - Image to text
 - Question generation
+- Raw text (answer passed on unchanged, e.g. JSON or HTML that the calling plugin validates and cleans itself; can
+  only be requested by server side code)
 - Single prompt
 - Translate
 - Text to speech

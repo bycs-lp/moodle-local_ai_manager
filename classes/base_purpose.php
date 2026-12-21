@@ -139,6 +139,19 @@ class base_purpose {
     }
 
     /**
+     * Whether the output of this purpose may only be processed by server side code.
+     *
+     * Clients cannot request such purposes via the external function {@see external\submit_query}. Internal purposes are
+     * always server side only; other purposes are, if their output is not safe to be shown in a browser as it is (for
+     * example unformatted output that the calling plugin has to validate and clean itself).
+     *
+     * @return bool true if clients must not request the purpose
+     */
+    public function is_server_side_only(): bool {
+        return $this->is_internal();
+    }
+
+    /**
      * Returns the name of the config key for storing the configured tool for a given purpose.
      *
      * @param string $purpose the purpose name
