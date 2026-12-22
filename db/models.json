@@ -68,7 +68,8 @@
         "tts": 0,
         "stt": 0,
         "connectors": [
-            "chatgpt"
+            "chatgpt",
+            "telli"
         ]
     },
     {
@@ -862,7 +863,8 @@
         "tts": 0,
         "stt": 0,
         "connectors": [
-            "gemini"
+            "gemini",
+            "telli"
         ],
         "temperature": "0.0-2.0"
     },
