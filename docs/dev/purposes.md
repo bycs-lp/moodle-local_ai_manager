@@ -42,6 +42,8 @@ The class `\aipurpose_YOURAIPURPOSEPLUGINNAME` has to extend `\local_ai_manager\
 
   Often, the values of these options depend on the currently used connector. In this case you can fetch possible option values from the connector plugin. In this case you need to fetch possible options from the `::get_available_options` API function of the connector class of the connector plugin. As an example, see `\aipurpose_imggen\purpose::get_additional_request_options` in combination with `\aitool_dalle\connector::get_available_options` and `aitool_imagen\connector::get_available_options`.
 
+  The connectors *chatgpt* and *telli* pass the option `response_format` to the API unchanged, for example `['type' => 'json_object']`. To allow it, define it in your purpose with the type `base_purpose::PARAM_ARRAY`. Other connectors ignore it. Mind that the default `format_output` converts Markdown to HTML and would destroy JSON.
+
 - `get_additional_request_options(array $options): array`
 
   You can overwrite this method to manipulate the options that are being passed along the prompt. The method receives the options after they have been sanitized and validated (see `validate_purpose_options` below). As an example see `\aipurpose_imggen\purpose::get_additional_request_options` where a free itemid is being passed to the options if the frontend plugin did not provide one.
