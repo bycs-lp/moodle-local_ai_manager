@@ -16,8 +16,10 @@
 
 namespace aitool_chatgpt;
 
+use local_ai_manager\base_purpose;
 use local_ai_manager\local\aitool_option_azure;
 use local_ai_manager\local\connector_factory;
+use local_ai_manager\request_options;
 
 /**
  * Tests for ChatGPT connector.
@@ -76,6 +78,24 @@ final class connector_test extends \advanced_testcase {
             $customurl,
             $this->call_get_endpoint_url($this->make_connector($customurl))
         );
+    }
+
+    /**
+     * Tests that the response format is passed to the API unchanged, and only if it is set.
+     *
+     * @covers ::get_prompt_data
+     */
+    public function test_get_prompt_data_response_format(): void {
+        $connector = \core\di::get(connector_factory::class)->get_connector_by_connectorname_and_model('chatgpt', 'gpt-4o');
+        $requestoptions = new request_options(new base_purpose(), \core\context\system::instance(), 'local_ai_manager');
+        $this->assertArrayNotHasKey('response_format', $connector->get_prompt_data('Test', $requestoptions));
+
+        $responseformat = [
+            'type' => 'json_schema',
+            'json_schema' => ['name' => 'answer', 'strict' => true, 'schema' => ['type' => 'object']],
+        ];
+        $requestoptions->set_options(['response_format' => $responseformat]);
+        $this->assertSame($responseformat, $connector->get_prompt_data('Test', $requestoptions)['response_format']);
     }
 
     /**

@@ -117,6 +117,10 @@ class connector extends \local_ai_manager\base_connector {
             // If azure is enabled, the model will be preconfigured in the azure resource, so we do not need to send it.
             $parameters['model'] = $this->instance->get_model_name();
         }
+        if (!empty($options['response_format'])) {
+            // Only present if the purpose allows this option, for example ['type' => 'json_object'].
+            $parameters['response_format'] = $options['response_format'];
+        }
         return $parameters;
     }
 
