@@ -43,7 +43,8 @@ class hook_callbacks {
 
         $node = navigation_node::create(
             get_string('aiadministrationlink', 'local_ai_manager'),
-            new moodle_url('/local/ai_manager/tenant_config.php')
+            new moodle_url('/local/ai_manager/tenant_config.php'),
+            key: 'local_ai_manager'
         );
 
         try {
