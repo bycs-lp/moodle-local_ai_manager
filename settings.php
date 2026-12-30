@@ -75,7 +75,8 @@ if ($hassiteconfig) {
                 'local_ai_manager/addnavigationentry',
                 new lang_string('addnavigationentry', 'local_ai_manager'),
                 new lang_string('addnavigationentrydesc', 'local_ai_manager'),
-                1
+                // Core tests expect the default primary navigation, so the entry has to be enabled explicitly in tests.
+                (defined('PHPUNIT_TEST') && PHPUNIT_TEST) ? 0 : 1
             )
         );
 
